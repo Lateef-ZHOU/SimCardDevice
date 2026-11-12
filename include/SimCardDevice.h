@@ -334,8 +334,8 @@ private:
     {
         const RxTime time = std::chrono::system_clock::now();
         const auto at = std::chrono::steady_clock::now();
-        VerticalWindProfileUnit grid{time, LinearArray<LinAlg::Vec3>(SimCardConfig::rangeStartM, SimCardConfig::gateSpacingM,
-            std::vector<LinAlg::Vec3>(SimCardConfig::geometry.row))};
+        VerticalWindProfileUnit grid{time, LinearArray<std::optional<LinAlg::Vec3>>(SimCardConfig::rangeStartM, SimCardConfig::gateSpacingM,
+            std::vector<std::optional<LinAlg::Vec3>>(SimCardConfig::geometry.row))};
         const VerticalWindProfilePtr profile = std::make_shared<const VerticalWindProfileUnit>(
             field_.field(std::move(grid), at, seed_));
         slot_.append(profile, {det_, penaltyDb(), SimCardConfig::framesPerSec, seed_});
