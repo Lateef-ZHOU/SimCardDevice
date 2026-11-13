@@ -1,4 +1,5 @@
 #pragma once
+#include "WindField.h"
 #include <QDateTime>
 #include <QtQml/qqmlregistration.h>
 #include "DAQChartSpecification.h"
@@ -313,10 +314,10 @@ private:
     {
         const RxTime time = std::chrono::system_clock::now();
         const auto at = std::chrono::steady_clock::now();
-        VerticalWindProfileUnit grid{time, LinearArray<std::optional<LinAlg::Vec3>>(SimCardConfig::rangeStartM, SimCardConfig::gateSpacingM,
+        const WindField::Frame grid{time, LinearArray<std::optional<LinAlg::Vec3>>(SimCardConfig::rangeStartM, SimCardConfig::gateSpacingM,
             std::vector<std::optional<LinAlg::Vec3>>(SimCardConfig::geometry.row))};
-        const VerticalWindProfilePtr profile = std::make_shared<const VerticalWindProfileUnit>(
-            field_.field(std::move(grid), at, seed_));
+        const VerticalWindProfilePtr profile = shareWindProfile(std::make_shared<const WindField::Frame>(
+            field_.field(grid, at, seed_)));
         scenes_.append({profile, {det_, penaltyDb(), SimCardConfig::framesPerSec, seed_}});
         Q_EMIT truthReady(profile);
     }

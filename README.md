@@ -147,3 +147,10 @@ SimWindFields 与 SimDetectorFields 的普通行距明确使用 UICore FormStyle
 虚拟卡默认累积时间统一为1秒；显式输入及仿真采样行为保持。
 
 主程序 Windows Release 增量构建、八秒桌面冒烟及四窗口装配检查通过；运行 stderr 为空，保留既有 CDL5/Qt 生成代码 C4702 编译警告。仅本地验证，未连接硬件、未推送。
+
+
+## 2026-11-13：不可变墙钟风廓线（用户定）
+
+虚拟风场使用独立的 WindField::Frame：const 墙钟时间及 const 高度网格，生成结束后一次性构造；与实际采集通道的 VerticalWindProfileUnit<Spec> 区分。场景历史和真值图共享保活原帧的只读份额，固定累积窗口、历史抽取和合成行为保持。
+
+本轮使用本地源码覆盖验证，尚未推送；具体集成验证见主程序维护操作。
