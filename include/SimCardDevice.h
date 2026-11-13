@@ -3,7 +3,8 @@
 #include <QtQml/qqmlregistration.h>
 #include "DAQChartSpecification.h"
 #include "AcqSaver.h"
-#include "VerticalWindProfile.h"
+#include "WindProfile.h"
+#include "WallClockHistory.h"
 #include <algorithm>
 #include <chrono>
 #include <functional>
@@ -73,7 +74,7 @@ public:
     // 页面初建时复用最新帧；时间、层数组和周期通知完全相同。
     Q_INVOKABLE void publishTruth()
     {
-        if (const auto profile = slot_.latest()) Q_EMIT truthReady(profile);
+        if (!scenes_.empty()) Q_EMIT truthReady(scenes_.back().profile);
     }
     // JSON 配置一次写完后，立即把完整场景纳入采样历史。
     Q_INVOKABLE void captureScene() { onTick(); }
@@ -238,7 +239,13 @@ public Q_SLOTS:
         SimCardParams<SimSpectrumGenerator::Input> p;
         p.sourceKey = objectOf(g).objectName();
         p.capture = [this, &g](const RxTime begin, const RxTime end) -> std::optional<SimSamplingInput> {
-            SimSamplingInput input{readAngles(g, begin, end), slot_.recent(begin, end)};
+            if (end <= begin) return std::nullopt;
+            SimSamplingInput input{readAngles(g, begin, end), {}};
+            // 场景按 [begin, end) 积分；保留覆盖 begin 的前值，不纳入恰好在 end 改变的配置。
+            for (const auto &scene : scenes_.extract(begin, end)) {
+                if (scene.profile->at == end) break;
+                input.scenes.push_back(scene);
+            }
             if (input.poses.empty() || input.scenes.empty()) return std::nullopt;
             return input;
         };
@@ -264,34 +271,6 @@ private:
         tick_.stop(); // 主线程定时器；预析构不泵事件，不会在等待期间调用历史查询。
         DAQDevice::PreDestruction();
     }
-
-    // [主] 风廓线按只读整帧入环；参数按值存槽。后台只拿本次窗口的份额，不再共享可变历史。
-    struct SceneSlot
-    {
-        void append(VerticalWindProfilePtr profile, SimSceneSettings settings)
-        {
-            const auto slot = profiles_.append(std::move(profile));
-            settings_[slot] = std::move(settings);
-        }
-        [[nodiscard]] VerticalWindProfilePtr latest() const { return profiles_.latest(); }
-        [[nodiscard]] std::vector<SimSceneStamp> recent(const RxTime begin, const RxTime end) const
-        {
-            if (end <= begin || profiles_.size() == 0 || profiles_.at(0)->at > begin) return {};
-            for (std::size_t i = 1; i < profiles_.size(); ++i)
-                if (profiles_.at(i)->at < profiles_.at(i - 1)->at) return {};
-            std::size_t first = 0;
-            while (first + 1 < profiles_.size() && profiles_.at(first + 1)->at <= begin) ++first;
-            std::vector<SimSceneStamp> result;
-            result.reserve(profiles_.size() - first);
-            for (std::size_t i = first; i < profiles_.size() && profiles_.at(i)->at < end; ++i)
-                result.push_back({profiles_.at(i), settings_[profiles_.slotAt(i)]});
-            return result;
-        }
-    private:
-        VerticalWindProfileHistory profiles_{static_cast<std::size_t>(
-            std::chrono::seconds(SimCardConfig::AccumSecMax) / SimCardConfig::fieldTick) + 2};
-        std::vector<SimSceneSettings> settings_ = std::vector<SimSceneSettings>(profiles_.capacity());
-    };
 
     // 探测器与折减的出生值：页面初值从这两口取，一份账。
     [[nodiscard]] static LidarForward::Detector defaultDetector()
@@ -338,7 +317,7 @@ private:
             std::vector<std::optional<LinAlg::Vec3>>(SimCardConfig::geometry.row))};
         const VerticalWindProfilePtr profile = std::make_shared<const VerticalWindProfileUnit>(
             field_.field(std::move(grid), at, seed_));
-        slot_.append(profile, {det_, penaltyDb(), SimCardConfig::framesPerSec, seed_});
+        scenes_.append({profile, {det_, penaltyDb(), SimCardConfig::framesPerSec, seed_}});
         Q_EMIT truthReady(profile);
     }
 
@@ -370,6 +349,9 @@ private:
     LidarForward::Environment env_{SimCardConfig::temperatureDefault};
     LidarForward::Degradation deg_ = defaultDegradation();
     unsigned seed_ = SimCardConfig::seedDefault;
-    SceneSlot slot_;
+    // 风廓线份额与对应参数作为同一个元素入环，不再按物理槽号关联两个数组。
+    WallClockHistory<SimSceneStamp,
+        [](const SimSceneStamp &scene) { return scene.profile->at; }> scenes_{static_cast<std::size_t>(
+            std::chrono::seconds(SimCardConfig::AccumSecMax) / SimCardConfig::fieldTick) + 2};
     QTimer tick_; // [主] 风场节拍（SimCardConfig::fieldTick）：出生即跑；声明在最末，最先亡
 };
