@@ -15,6 +15,17 @@ Q_IMPORT_QML_PLUGIN(LidarUIPlugin)
 Q_IMPORT_QML_PLUGIN(LidarChartsPlugin)
 Q_IMPORT_QML_PLUGIN(LidarTaskUIPlugin)
 Q_IMPORT_QML_PLUGIN(LidarSimCardDevicePlugin)
+template<class Channels, std::size_t... I>
+Channels sampleChannels(std::index_sequence<I...>)
+{
+    const auto channel = []<class C>() {
+        using S = std::remove_const_t<typename decltype(C::spectrum)::element_type>;
+        auto spectrum = std::make_unique<S>();
+        std::fill(spectrum->begin(), spectrum->end(), 1.0);
+        return C(std::move(spectrum));
+    };
+    return std::make_shared<typename Channels::element_type>(channel.template operator()<std::tuple_element_t<I, typename Channels::element_type>>()...);
+}
 int main(int argc, char **argv)
 {
     QGuiApplication app(argc, argv);
@@ -50,9 +61,7 @@ int main(int argc, char **argv)
         if (page->property("family").value<QObject *>() != backend || !dynamic_cast<DAQFamily *>(backend)) return 7;
         // 族信号经页面接线交给图窗；参数类型与图窗入口不符时 QML 会报警告（warned）。
         for (int channel = 0; channel < 1; ++channel) {
-            const auto gates = std::make_shared<const LinearArray<double>>(0, 60, std::vector<double>{1, 2});
-            Q_EMIT dynamic_cast<DAQFamily *>(backend)->spectrumReady(channel, std::make_shared<const LinearArray2D<double>>(2, 2, 0, 60, 0, 1, std::vector<double>{1, 2, 3, 4}));
-            Q_EMIT dynamic_cast<DAQFamily *>(backend)->radialReady(channel, gates, gates);
+            Q_EMIT qobject_cast<SimCardDevice *>(backend)->channelsReady(sampleChannels<SimCardDevice::Channels>(std::make_index_sequence<std::tuple_size_v<typename SimCardDevice::Channels::element_type>>{}));
             SimCardProfiles profiles;
             std::apply([&](auto &...p) {
                 ((p = std::make_shared<const std::remove_const_t<typename std::decay_t<decltype(p)>::element_type>>(

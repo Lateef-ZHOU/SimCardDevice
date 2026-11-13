@@ -93,10 +93,9 @@ private:
             return std::nullopt; // 不完整报文或已取消/重试的旧请求：不认
         frameTime_ = at;
         const QByteArrayView frame = raw.sliced(SimCardWire::headerBytes);
-        std::vector<double> values;
-        values.reserve(std::size_t(SimCardChannelSpec::rangeGateCount) * SimCardChannelSpec::frequencyBinCount);
+        auto values = std::make_unique<Spectrum<SimCardChannelSpec>>();
         for (qsizetype offset = 0; offset < frame.size(); offset += qsizetype(sizeof(quint16)))
-            values.push_back(qFromUnaligned<quint16>(frame.constData() + offset));
+            (*values)[static_cast<std::size_t>(offset) / sizeof(quint16)] = qFromUnaligned<quint16>(frame.constData() + offset);
         return Frame{DAQChannel<SimCardChannelSpec>(std::move(values))};
     }
     inline static std::atomic<quint64> nextRequestId_{0};

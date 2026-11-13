@@ -12,10 +12,11 @@ QtObject {
             title: qsTr("功率谱")
             contentItem: SurfaceView {
                 id: surface
+                plot: SimCardSpectrum { configuration: surface.plotConfiguration }
                 specification: root.chartParameters.plotConfiguration
                 Connections {
                     target: root.device
-                    function onSpectrumReady(channel, values) { surface.updateSpectrum(values) }
+                    function onChannelsReady(channels) { surface.updateSpectrum(channels) }
                 }
             }
         },
@@ -23,13 +24,12 @@ QtObject {
             title: qsTr("径向风")
             contentItem: Wind2DView {
                 id: wind
+                windPlot: SimCardRadialWind { configuration: wind.windConfiguration }
+                cnrPlot: SimCardCNR { configuration: wind.cnrConfiguration }
                 specification: root.chartParameters.plotConfiguration
                 Connections {
                     target: root.device
-                    function onRadialReady(channel, speeds, cnr) {
-                        wind.updateWS(speeds)
-                        wind.updateCNR(cnr)
-                    }
+                    function onChannelsReady(channels) { wind.updateWS(channels); wind.updateCNR(channels) }
                 }
             }
         },

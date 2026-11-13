@@ -1,5 +1,7 @@
 #pragma once
 #include "WindBarbItem.h"
+#include "SurfaceItem.h"
+#include "Wind2DItem.h"
 #include <QDateTime>
 #include <QtQml/qqmlregistration.h>
 #include "DAQChartSpecification.h"
@@ -30,6 +32,12 @@
 
 // Qt 只登记具体结果元组；各项仍指向算法生成的原帧。
 using SimCardProfiles = DAQDevice<LidarSimCardHandle, SimCardCollector>::Profiles;
+using SimCardChannels = DAQDevice<LidarSimCardHandle, SimCardCollector>::Channels;
+struct SimCardChannelsQml {
+    Q_GADGET
+    QML_FOREIGN(SimCardChannels)
+    QML_ANONYMOUS
+};
 struct SimCardProfilesQml
 {
     Q_GADGET
@@ -135,9 +143,7 @@ public:
             {"heightBins", rows()}, {"maxHeight", rows() * gateSpacing()},
             {"windowSeconds", SimCardConfig::truthWindowSec},
             {"columnSeconds", std::chrono::duration<double>(SimCardConfig::fieldTick).count()}};
-        const auto plotConfiguration = DAQChartSpecification::make(
-            LinearArray2D<double>(SimCardConfig::geometry.row, SimCardConfig::geometry.col, SimCardConfig::rangeStartM,
-                                  SimCardConfig::gateSpacingM, 0.0, SimCardConfig::binMHz),
+        const auto plotConfiguration = DAQChartSpecification::make<SimCardChannelSpec>(
             -static_cast<int>(SimCardConfig::geometry.wsAbsMax()),
             static_cast<int>(SimCardConfig::geometry.wsAbsMax()), SimCardConfig::maxCounts);
         return {{"truthConfiguration", truthConfiguration},
@@ -236,8 +242,7 @@ Q_SIGNALS:
     void truthReady(SimTruthFrame profile);
     // 族信号按通道下标；本卡只有 0 = SIM。
     void lockChanged(HandleCore::ResourcePhase phase) override;
-    void spectrumReady(int channel, const LinearSpectrumPtr &spectrum) override;
-    void radialReady(int channel, const LinearSeriesPtr &speeds, const LinearSeriesPtr &cnr) override;
+    void channelsReady(const SimCardChannels &channels) override;
     void profilesReady(const SimCardProfiles &profiles) override;
     void mountChanged();
     void mountOptionsChanged();
@@ -398,4 +403,46 @@ class SimTruthWindBarb
 public:
     explicit SimTruthWindBarb(QQuickItem *parent = nullptr) : WindBarbItem(parent) {}
     Q_INVOKABLE void appendFrame(SimTruthFrame frame) { appendColumn(std::move(frame)); }
+};
+
+// 仅适配 Qt 元对象；类型与只读份额直达绘图数值入口。
+class SimCardSpectrum : public SurfaceItem
+{
+    Q_OBJECT
+    QML_ELEMENT
+public:
+    explicit SimCardSpectrum(QQuickItem *parent = nullptr) : SurfaceItem(parent) {}
+    Q_INVOKABLE bool setData(const SimCardChannels &channels, double low, double high)
+    {
+        if (!channels) return false;
+        return setSpectrum(std::get<0>(*channels).spectrum, low, high);
+    }
+};
+
+// 仅适配 Qt 元对象；类型与只读份额直达绘图数值入口。
+class SimCardRadialWind : public Wind2DItem
+{
+    Q_OBJECT
+    QML_ELEMENT
+public:
+    explicit SimCardRadialWind(QQuickItem *parent = nullptr) : Wind2DItem(parent) {}
+    Q_INVOKABLE void setData(const SimCardChannels &channels)
+    {
+        if (!channels) return;
+        setRadialWind(std::get<0>(*channels).radialWind);
+    }
+};
+
+// 仅适配 Qt 元对象；类型与只读份额直达绘图数值入口。
+class SimCardCNR : public Wind2DItem
+{
+    Q_OBJECT
+    QML_ELEMENT
+public:
+    explicit SimCardCNR(QQuickItem *parent = nullptr) : Wind2DItem(parent) {}
+    Q_INVOKABLE void setData(const SimCardChannels &channels)
+    {
+        if (!channels) return;
+        setCNR(std::get<0>(*channels).cnr);
+    }
 };

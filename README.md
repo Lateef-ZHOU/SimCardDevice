@@ -1,3 +1,11 @@
+## 2026-11-14：静态功率谱、径向风与 CNR（用户定）
+
+虚拟卡凑齐后直接填写 Spectrum<SimCardChannelSpec> 的最终数组；径向风/CNR、QML 图页接线改用静态帧只读份额，删除动态谱转换和旧信号。真值风场、随机序列、累积窗口、请求号、取消、四束历史和保存口径保持。
+
+本轮仅本地联调，不推送；与配套 FamilyCore、ChartCore 及官邸源码一起使用。
+
+验证：Windows/MSVC Release 构建及 CTest 4/4 通过，覆盖协议参数、静态收集帧、前向合成和 QML 页面；主程序三任务生命周期回归另通过。固定累积窗口、随机序列与取消链保持。证据：build-params/static-frames*.log 与 Testing/Temporary/LastTest.log。
+
 ## 2026-11-14：仿真正向模型归属（用户定）
 
 LidarForward.h 从 Algorithm 移入本库 include，随其迁入前向投影与缺测验证。风场、探测器配置和谱合成继续由仿真官邸负责；模型直接使用 FamilyCore 的风廓线帧、插值与转台模型，通用数学仍来自 Algorithm。随机数序列、固定累积窗口、谱布局、四束历史与共享份额不变，不在 Algorithm 保留转发头。
