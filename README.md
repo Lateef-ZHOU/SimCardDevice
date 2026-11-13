@@ -1,5 +1,7 @@
 # SimCardDevice
 
+2026-11-13：适配 Algorithm 的 RadialWindCalculation 计算命名空间，为同级 RadialWind<Spec> 静态数据类型让出名称；现有计算公式、传输与保存链路不变。
+
 2026-11-13 用户定：通道规格的距离门数量与频点数量分别命名为 `rangeGateCount`、`frequencyBinCount`，取代 `rows`、`columns`。同步规格使用方，数值与数据布局不变；通用二维传输对象和 SpectrumLike 的行列接口保持。
 
 2026-11-12：场景风廓线的网格元素改为 std::optional<LinAlg::Vec3>，生成器填入实际 ENU 值；缺测不再藏在 Vec3 内。采样、累积窗口、线程和取消行为保持。

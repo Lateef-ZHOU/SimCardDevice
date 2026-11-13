@@ -22,7 +22,7 @@ namespace SimCardConfig
 {
 inline constexpr double wavelengthM = 1.55e-6; // 激光波长（m）；频点 i 记作 i MHz
 inline constexpr double binMHz = 1.0; // 频点间隔（MHz）
-inline constexpr double freq2WsSlope = RadialWind::metersPerSecondPerMHz(wavelengthM) * binMHz; // bin → m/s，合成器与收集器共用
+inline constexpr double freq2WsSlope = RadialWindCalculation::metersPerSecondPerMHz(wavelengthM) * binMHz; // bin → m/s，合成器与收集器共用
 struct Geometry
 {
     int row;
