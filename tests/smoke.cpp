@@ -53,13 +53,18 @@ int main(int argc, char **argv)
             const auto gates = std::make_shared<const LinearArray<double>>(0, 60, std::vector<double>{1, 2});
             Q_EMIT dynamic_cast<DAQFamily *>(backend)->spectrumReady(channel, std::make_shared<const LinearArray2D<double>>(2, 2, 0, 60, 0, 1, std::vector<double>{1, 2, 3, 4}));
             Q_EMIT dynamic_cast<DAQFamily *>(backend)->radialReady(channel, gates, gates);
-            Q_EMIT dynamic_cast<DAQFamily *>(backend)->profileReady(channel, shareWindProfile(std::make_shared<const WindField::Frame>(std::chrono::system_clock::now(), 0.0, 60.0, std::vector<std::optional<LinAlg::Vec3>>{LinAlg::Vec3{1, 2, 0}, LinAlg::Vec3{3, 4, 0}})));
+            SimCardProfiles profiles;
+            std::apply([&](auto &...p) {
+                ((p = std::make_shared<const std::remove_const_t<typename std::decay_t<decltype(p)>::element_type>>(
+                    std::chrono::system_clock::now(), 30.0)), ...);
+            }, profiles);
+            Q_EMIT qobject_cast<SimCardDevice *>(backend)->profilesReady(profiles);
         }
         auto *card = qobject_cast<SimCardDevice *>(backend);
         if (!card) return 9;
-        std::vector<VerticalWindProfilePtr> truth;
+        std::vector<SimTruthFrame> truth;
         const auto truthConnection = QObject::connect(card, &SimCardDevice::truthReady, &app,
-            [&](VerticalWindProfilePtr profile) { truth.push_back(std::move(profile)); });
+            [&](SimTruthFrame profile) { truth.push_back(std::move(profile)); });
         card->captureScene();
         card->publishTruth();
         if (truth.size() != 2 || !truth[0] || !truth[1]

@@ -67,7 +67,7 @@ static void fieldOwnershipAndSampling()
     input.scenes.front().profile = frame;
     WallClockHistory<SimSceneStamp, [](const SimSceneStamp &scene) { return scene.profile->at; }> history(1);
     history.append(input.scenes.front());
-    auto chart = shareWindProfile(frame); // 仅对照既有绘图边界，不进入采样输入。
+    auto chart = frame; // 绘图与采样均借用同一原帧。
     frame.reset();
     history.append({std::make_shared<const WindField::Frame>(at + std::chrono::seconds(1), 0, 60,
         std::vector<std::optional<LinAlg::Vec3>>{LinAlg::Vec3{9, 0, 0}}), input.scenes.front().settings});
@@ -78,10 +78,10 @@ static void fieldOwnershipAndSampling()
         "direct field interpolation changed");
     auto detector = input.scenes.front().settings.detector;
     detector.accumFrames = 10;
-    std::mt19937 directRng(7), viewRng(7);
+    std::mt19937 directRng(7), sharedRng(7);
     require(LidarForward::synthesize(detector, 0, field, WorldModel(90, 30), directRng)
-        == LidarForward::synthesize(detector, 0, *chart, WorldModel(90, 30), viewRng),
-        "direct field and former view produced different spectra");
+        == LidarForward::synthesize(detector, 0, *chart, WorldModel(90, 30), sharedRng),
+        "shared original frame produced different spectra");
     chart.reset();
     require(!weak.expired(), "sampling input did not retain the original field");
     input.scenes.clear();

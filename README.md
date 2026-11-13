@@ -1,3 +1,7 @@
+## 2026-11-14 风廓线原帧直接传输（用户定）
+
+反演结果直接传递 VerticalWindProfileUnit<SimCardChannelSpec> 的只读份额；真值直接传递 shared_ptr<const WindField::Frame>。两图使用各自的具体原帧历史，删除 shareWindProfile 及旧元类型接线；不复制风层，不改变四束、场景历史、随机序列或算法。Windows/MSVC Release 构建及 CTest 3/3 通过；simonly 整体运行与页面回归 10/10 通过。 本轮不推送。
+
 ## 2026-11-13 仿真直接持有风场帧（用户定）
 
 SimSceneStamp 和采样输入直接持有 shared_ptr<const WindField::Frame>，历史覆盖后在途采样仍保活原帧；合成器直接调用原帧的 hasValidGrid 和 windAt，不再通过 WindProfileView。仅 truthReady / publishTruth 在真值绘图边界创建视图，共用原数组；重复发布保证时间和数组相同，不保证视图对象地址相同。DAQ、绘图和保存接口、四束历史及算法保持不变。

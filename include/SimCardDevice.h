@@ -1,4 +1,5 @@
 #pragma once
+#include "WindBarbItem.h"
 #include "WindField.h"
 #include <QDateTime>
 #include <QtQml/qqmlregistration.h>
@@ -28,6 +29,22 @@
 #include "GMBDevice.h"           // GMBFamily：所架云台的连接、身份与退场通知
 #include "LidarSimCardHandle.h"    // 连接机制：钟 + 采样器
 
+// Qt 只登记具体结果元组；各项仍指向算法生成的原帧。
+using SimCardProfiles = DAQDevice<LidarSimCardHandle, SimCardCollector>::Profiles;
+struct SimCardProfilesQml
+{
+    Q_GADGET
+    QML_FOREIGN(SimCardProfiles)
+    QML_ANONYMOUS
+};
+
+using SimTruthFrame = std::shared_ptr<const WindField::Frame>;
+struct SimTruthFrameQml
+{
+    Q_GADGET
+    QML_FOREIGN(SimTruthFrame)
+    QML_ANONYMOUS
+};
 // 虚拟采集卡：主线程维护场景历史和页面设置，Handle 主线程按固定累积窗取数。
 // 风廓线与真值图共享 const 帧；角度由 QML 创建的 AngleChartItem 独持历史。
 // 交给 Handle 工作线程的计算输入仅含值与只读帧份额，不捕获页面或设备。
@@ -75,7 +92,7 @@ public:
     // 页面初建时复用最新帧；时间、层数组和周期通知完全相同。
     Q_INVOKABLE void publishTruth()
     {
-        if (!scenes_.empty()) Q_EMIT truthReady(shareWindProfile(scenes_.back().profile));
+        if (!scenes_.empty()) Q_EMIT truthReady(scenes_.back().profile);
     }
     // JSON 配置一次写完后，立即把完整场景纳入采样历史。
     Q_INVOKABLE void captureScene() { onTick(); }
@@ -217,12 +234,12 @@ public:
     }
 
 Q_SIGNALS:
-    void truthReady(VerticalWindProfilePtr profile);
+    void truthReady(SimTruthFrame profile);
     // 族信号按通道下标；本卡只有 0 = SIM。
     void lockChanged(HandleCore::ResourcePhase phase) override;
     void spectrumReady(int channel, const LinearSpectrumPtr &spectrum) override;
     void radialReady(int channel, const LinearSeriesPtr &speeds, const LinearSeriesPtr &cnr) override;
-    void profileReady(int channel, VerticalWindProfilePtr profile) override;
+    void profilesReady(const SimCardProfiles &profiles) override;
     void mountChanged();
     void mountOptionsChanged();
     void sceneChanged();
@@ -317,7 +334,7 @@ private:
         const auto profile = field_.field(time, SimCardConfig::rangeStartM,
             SimCardConfig::gateSpacingM, SimCardConfig::geometry.row, at, seed_);
         scenes_.append({profile, {det_, penaltyDb(), SimCardConfig::framesPerSec, seed_}});
-        Q_EMIT truthReady(shareWindProfile(profile));
+        Q_EMIT truthReady(profile);
     }
 
     // [主] 后端由各自 QML 官邸直接拥有；只向自己的官邸请求数据，不接触云台图窗。
@@ -353,4 +370,34 @@ private:
         [](const SimSceneStamp &scene) { return scene.profile->at; }> scenes_{static_cast<std::size_t>(
             std::chrono::seconds(SimCardConfig::AccumSecMax) / SimCardConfig::fieldTick) + 2};
     QTimer tick_; // [主] 风场节拍（SimCardConfig::fieldTick）：出生即跑；声明在最末，最先亡
+};
+
+// 末端仅提供 Qt 入口；历史和绘制由 ChartCore 的模板实现。
+class SimCardWindBarb
+#ifdef Q_MOC_RUN
+    : public WindBarbChart
+#else
+    : public WindBarbItem<typename std::tuple_element_t<0, SimCardProfiles>::element_type>
+#endif
+{
+    Q_OBJECT
+    QML_ELEMENT
+public:
+    explicit SimCardWindBarb(QQuickItem *parent = nullptr) : WindBarbItem(parent) {}
+    Q_INVOKABLE void appendProfiles(const SimCardProfiles &profiles)
+    { appendColumn(std::get<0>(profiles)); }
+};
+
+class SimTruthWindBarb
+#ifdef Q_MOC_RUN
+    : public WindBarbChart
+#else
+    : public WindBarbItem<WindField::Frame>
+#endif
+{
+    Q_OBJECT
+    QML_ELEMENT
+public:
+    explicit SimTruthWindBarb(QQuickItem *parent = nullptr) : WindBarbItem(parent) {}
+    Q_INVOKABLE void appendFrame(SimTruthFrame frame) { appendColumn(std::move(frame)); }
 };

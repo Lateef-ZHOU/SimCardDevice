@@ -35,26 +35,26 @@ QtObject {
         },
         Page {
             title: qsTr("风廓线")
-            contentItem: WindBarbItem {
+            contentItem: SimCardWindBarb {
                 id: barb
                 readonly property var spec: root.chartParameters.plotConfiguration
                 configuration: ({ heightBins: spec.rows, maxHeight: spec.rows * spec.gateSpacing,
                     windowSeconds: spec.barbWindow, columnSeconds: spec.barbColumn })
                 Connections {
                     target: root.device
-                    function onProfileReady(channel, profile) { barb.appendColumn(profile) }
+                    function onProfilesReady(profiles) { barb.appendProfiles(profiles) }
                 }
             }
         },
         Page {
             title: qsTr("风场真值")
-            contentItem: WindBarbItem {
+            contentItem: SimTruthWindBarb {
                 id: truth
                 objectName: "truthChart"
                 configuration: root.chartParameters.truthConfiguration
                 Connections {
                     target: root.device
-                    function onTruthReady(profile) { truth.appendColumn(profile) }
+                    function onTruthReady(profile) { truth.appendFrame(profile) }
                 }
                 Component.onCompleted: root.device.publishTruth()
             }
