@@ -1,4 +1,9 @@
 add_subdirectory(handle)
+add_executable(sim_synthesis synthesis.cpp)
+target_link_libraries(sim_synthesis PRIVATE Lidar::SimCardDevice)
+add_test(NAME sim_synthesis COMMAND sim_synthesis)
+set_tests_properties(sim_synthesis PROPERTIES TIMEOUT 30
+    ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
 file(GLOB_RECURSE headers "${CMAKE_CURRENT_SOURCE_DIR}/../include/*.h")
 add_executable(SimCardDevice_smoke smoke.cpp)
 target_link_libraries(SimCardDevice_smoke PRIVATE Lidar::SimCardDevice LidarSimCardDeviceplugin
@@ -12,7 +17,7 @@ foreach(header IN LISTS headers)
 endforeach()
 add_library(SimCardDevice_headers OBJECT ${units})
 target_link_libraries(SimCardDevice_headers PRIVATE Lidar::SimCardDevice)
-foreach(target SimCardDevice_headers SimCardDevice_smoke)
+foreach(target SimCardDevice_headers SimCardDevice_smoke sim_synthesis)
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4 /WX)
     else()

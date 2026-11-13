@@ -247,7 +247,7 @@ public Q_SLOTS:
                 if (scene.profile->at == end) break;
                 input.scenes.push_back(scene);
             }
-            if (input.poses.empty() || input.scenes.empty()) return std::nullopt;
+            if (!input.poses || input.scenes.empty()) return std::nullopt;
             return input;
         };
         const bool accepted = LidarSimCardHandle::open(p); // 本槽按名遮住 Handle::open
@@ -314,15 +314,14 @@ private:
     {
         const RxTime time = std::chrono::system_clock::now();
         const auto at = std::chrono::steady_clock::now();
-        const WindField::Frame grid{time, SimCardConfig::rangeStartM, SimCardConfig::gateSpacingM,
-            std::vector<std::optional<LinAlg::Vec3>>(SimCardConfig::geometry.row)};
-        const VerticalWindProfilePtr profile = shareWindProfile(field_.field(grid, at, seed_));
+        const VerticalWindProfilePtr profile = shareWindProfile(field_.field(time, SimCardConfig::rangeStartM,
+            SimCardConfig::gateSpacingM, SimCardConfig::geometry.row, at, seed_));
         scenes_.append({profile, {det_, penaltyDb(), SimCardConfig::framesPerSec, seed_}});
         Q_EMIT truthReady(profile);
     }
 
     // [主] 后端由各自 QML 官邸直接拥有；只向自己的官邸请求数据，不接触云台图窗。
-    [[nodiscard]] WorldPoseHistory readAngles(GMBFamily &g, const RxTime begin, const RxTime end) const
+    [[nodiscard]] WorldPoseHistoryPtr readAngles(GMBFamily &g, const RxTime begin, const RxTime end) const
     {
         Q_ASSERT(QThread::currentThread() == thread());
         QObject *const page = objectOf(g).parent();
@@ -333,7 +332,7 @@ private:
                                       Q_ARG(QVariant, QVariant::fromValue(page)),
                                       Q_ARG(QVariant, QVariant::fromValue(begin)),
                                       Q_ARG(QVariant, QVariant::fromValue(end)))) return {};
-        return result.value<WorldPoseHistory>();
+        return result.value<WorldPoseHistoryPtr>();
     }
 
     // 云台族基是纯 C++ 旁支；每台云台的唯一 QObject 来自其 Handle，同一对象内交叉转换必然成功。

@@ -8,6 +8,7 @@
 #include <optional>
 #include <random>
 #include <vector>
+#include <utility>
 #include <QByteArray>
 #include <QtEndian>
 #include <SimCardProtocol.h>
@@ -29,7 +30,7 @@ struct SimSceneStamp
 };
 struct SimSamplingInput
 {
-    WorldPoseHistory poses;
+    WorldPoseHistoryPtr poses;
     std::vector<SimSceneStamp> scenes;
 };
 // 每个连接按值拥有一个合成器；随机序列跨请求延续，换种子或重连时重设。
@@ -42,7 +43,8 @@ public:
     [[nodiscard]] QByteArray synthesize(const quint64 requestId, const RxTime begin, const RxTime end,
                                        const SimSamplingInput &input)
     {
-        const auto &poses = input.poses;
+        if (!input.poses) return {};
+        const auto &poses = *input.poses;
         const auto &scenes = input.scenes;
         if (end <= begin || poses.empty() || scenes.empty() || poses.front().first > begin
             || !scenes.front().profile || scenes.front().profile->at > begin) return {};
@@ -74,9 +76,9 @@ public:
                 auto detector = scene.settings.detector;
                 detector.accumFrames = static_cast<int>(frames);
                 detector.maxCounts = 1e12;
-                const auto part = LidarForward::synthesize(detector, scene.settings.penaltyDb,
+                auto part = LidarForward::synthesize(detector, scene.settings.penaltyDb,
                                                           *scene.profile, poses[poseIndex].second, rng_);
-                if (sum.empty()) sum = part;
+                if (sum.empty()) sum = std::move(part);
                 else {
                     if (part.size() != sum.size()) return {};
                     for (std::size_t k = 0; k < sum.size(); ++k) sum[k] += part[k];

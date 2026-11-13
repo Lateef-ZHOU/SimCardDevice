@@ -130,7 +130,7 @@ public:
     }
 
     // 将时刻 now 的风场写入官邸给定的网格；时域变化按 now − 上次改动算，seed 只供随机起伏。
-    [[nodiscard]] std::shared_ptr<const WindField::Frame> field(const WindField::Frame &profile, const Clock::time_point now, const unsigned seed) const
+    [[nodiscard]] std::shared_ptr<const WindField::Frame> field(std::chrono::system_clock::time_point at, double start, double step, std::size_t count, const Clock::time_point now, const unsigned seed) const
     {
         const double t = std::chrono::duration<double>(now - since_).count();
         double s = speed_;
@@ -160,8 +160,8 @@ public:
         }
         s = std::max(s, 0.0); // 风速是模：摆动 / 起伏压过基值时贴地为零，不出负风速（风向自有其字段，WindField 按圆周收）
         if (kind_ == 1)
-            return WindField::linearShear(profile, s, speedGain_, d, directionGain_, top_, vertical_);
-        return WindField::uniform(profile, s, d, vertical_);
+            return WindField::linearShear(at, start, step, count, s, speedGain_, d, directionGain_, top_, vertical_);
+        return WindField::uniform(at, start, step, count, s, d, vertical_);
     }
 
 Q_SIGNALS:
