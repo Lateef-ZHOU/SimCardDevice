@@ -75,7 +75,7 @@ public:
     // 页面初建时复用最新帧；时间、层数组和周期通知完全相同。
     Q_INVOKABLE void publishTruth()
     {
-        if (!scenes_.empty()) Q_EMIT truthReady(scenes_.back().profile);
+        if (!scenes_.empty()) Q_EMIT truthReady(shareWindProfile(scenes_.back().profile));
     }
     // JSON 配置一次写完后，立即把完整场景纳入采样历史。
     Q_INVOKABLE void captureScene() { onTick(); }
@@ -309,15 +309,15 @@ private:
     }
     void onFieldChanged() { Q_EMIT this->logMessage(QStringLiteral("风场：") + field_.describe()); }
 
-    // [主] 生成固定高度网格的一帧；采样历史和风羽图共用同一层数组。
+    // [主] 历史直接持有风场原帧；仅在真值绘图边界创建视图，仍共用同一层数组。
     void onTick()
     {
         const RxTime time = std::chrono::system_clock::now();
         const auto at = std::chrono::steady_clock::now();
-        const VerticalWindProfilePtr profile = shareWindProfile(field_.field(time, SimCardConfig::rangeStartM,
-            SimCardConfig::gateSpacingM, SimCardConfig::geometry.row, at, seed_));
+        const auto profile = field_.field(time, SimCardConfig::rangeStartM,
+            SimCardConfig::gateSpacingM, SimCardConfig::geometry.row, at, seed_);
         scenes_.append({profile, {det_, penaltyDb(), SimCardConfig::framesPerSec, seed_}});
-        Q_EMIT truthReady(profile);
+        Q_EMIT truthReady(shareWindProfile(profile));
     }
 
     // [主] 后端由各自 QML 官邸直接拥有；只向自己的官邸请求数据，不接触云台图窗。

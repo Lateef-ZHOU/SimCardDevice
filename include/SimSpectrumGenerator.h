@@ -14,6 +14,8 @@
 #include <SimCardProtocol.h>
 #include "GimbalModel.h"
 #include "LidarForward.h"
+#include "WindField.h"
+#include <memory>
 
 // 主项目的采样快照；历史拥有者在主线程取数，后台只读这一份自持输入。
 struct SimSceneSettings
@@ -25,7 +27,7 @@ struct SimSceneSettings
 };
 struct SimSceneStamp
 {
-    VerticalWindProfilePtr profile; // 时间使用帧本身的 RxTime，不混用风场演化的单调钟。
+    std::shared_ptr<const WindField::Frame> profile; // 原帧保活采样数组；时间不混用风场演化的单调钟。
     SimSceneSettings settings;
 };
 struct SimSamplingInput

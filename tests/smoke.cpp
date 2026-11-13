@@ -10,6 +10,7 @@
 #include <QPointer>
 #include "DeviceBase.h"
 #include "DAQDevice.h"
+#include "SimCardDevice.h"
 Q_IMPORT_QML_PLUGIN(LidarUIPlugin)
 Q_IMPORT_QML_PLUGIN(LidarChartsPlugin)
 Q_IMPORT_QML_PLUGIN(LidarTaskUIPlugin)
@@ -54,10 +55,22 @@ int main(int argc, char **argv)
             Q_EMIT dynamic_cast<DAQFamily *>(backend)->radialReady(channel, gates, gates);
             Q_EMIT dynamic_cast<DAQFamily *>(backend)->profileReady(channel, shareWindProfile(std::make_shared<const WindField::Frame>(std::chrono::system_clock::now(), 0.0, 60.0, std::vector<std::optional<LinAlg::Vec3>>{LinAlg::Vec3{1, 2, 0}, LinAlg::Vec3{3, 4, 0}})));
         }
+        auto *card = qobject_cast<SimCardDevice *>(backend);
+        if (!card) return 9;
+        std::vector<VerticalWindProfilePtr> truth;
+        const auto truthConnection = QObject::connect(card, &SimCardDevice::truthReady, &app,
+            [&](VerticalWindProfilePtr profile) { truth.push_back(std::move(profile)); });
+        card->captureScene();
+        card->publishTruth();
+        if (truth.size() != 2 || !truth[0] || !truth[1]
+            || truth[0]->at != truth[1]->at || truth[0]->winds.data() != truth[1]->winds.data()
+            || truth[0]->winds.size() != static_cast<std::size_t>(card->rows())) return 10;
+        QObject::disconnect(truthConnection);
         const QPointer<QObject> lifetime(backend);
         app.processEvents();
         page.reset();
         if (lifetime) return 6;
+        if (!truth[0]->hasValidGrid() || !truth[0]->windAt(truth[0]->winds.start)) return 11;
     }
     return warned ? 4 : 0;
 }
