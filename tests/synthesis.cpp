@@ -1,15 +1,30 @@
 #include "SimSpectrumGenerator.h"
-#include "WindField.h"
+#include "WindProfile.h"
+#include "WindFieldSource.h"
+#include <algorithm>
+#include <initializer_list>
 #include "WallClockHistory.h"
 #include <type_traits>
 #include <QDebug>
 
 static void require(bool ok, const char *why) { if (!ok) qFatal("%s", why); }
 
+using SceneFrame = VerticalWindProfileUnit<SimCardChannelSpec>;
+static std::shared_ptr<const SceneFrame> sceneFrame(RxTime at,
+    std::initializer_list<std::optional<LinAlg::Vec3>> values, double elevation = 90)
+{
+    auto result = std::make_shared<SceneFrame>(at, elevation);
+    if (values.size()) {
+        result->fill(*(values.end() - 1));
+        std::copy(values.begin(), values.end(), result->begin());
+    }
+    return result;
+}
+
 inline SimSamplingInput samplingInput(RxTime begin)
 {
     LidarForward::Detector detector{2, 16, 0, 60, 1, -8, 10, 0.2, 500, 2, 1, 0, 65535};
-    auto profile = std::make_shared<const WindField::Frame>(begin, 0, 60, std::vector<std::optional<LinAlg::Vec3>>{LinAlg::Vec3{5, 0, 0}, LinAlg::Vec3{5, 0, 0}});
+    auto profile = sceneFrame(begin, {LinAlg::Vec3{5, 0, 0}, LinAlg::Vec3{5, 0, 0}});
     return {std::make_shared<const WorldPoseHistory>(WorldPoseHistory{{begin, WorldModel(0, 0)}}), {{profile, {detector, 0, 10, 7}}}};
 }
 
@@ -34,7 +49,7 @@ inline void synthesisHistory()
     require(!dense.synthesize(1, begin, end, frequent).isEmpty(), "high-frequency angles rounded every subinterval to zero");
     require(missing.synthesize(1, begin, end, {}).isEmpty(), "missing history produced a spectrum");
     auto varying = stationary;
-    auto changedProfile = std::make_shared<const WindField::Frame>(begin + std::chrono::milliseconds(500), 0, 60, std::vector<std::optional<LinAlg::Vec3>>{LinAlg::Vec3{0, 5, 0}, LinAlg::Vec3{0, 5, 0}});
+    auto changedProfile = sceneFrame(begin + std::chrono::milliseconds(500), {LinAlg::Vec3{0, 5, 0}, LinAlg::Vec3{0, 5, 0}});
     varying.scenes.push_back({changedProfile, stationary.scenes.front().settings});
     SimSpectrumGenerator fieldChange;
     require(fieldChange.synthesize(1, begin, end, varying) != base, "synthesis ignored wind history");
@@ -57,24 +72,22 @@ inline void synthesisHistory()
 
 static void fieldOwnershipAndSampling()
 {
-    static_assert(std::same_as<decltype(SimSceneStamp::profile), std::shared_ptr<const WindField::Frame>>);
+    static_assert(std::same_as<decltype(SimSceneStamp::profile), std::shared_ptr<const SceneFrame>>);
     const auto at = RxTime{};
-    auto frame = std::make_shared<const WindField::Frame>(at, 0, 60,
-        std::vector<std::optional<LinAlg::Vec3>>{LinAlg::Vec3{2, 0, 0}, LinAlg::Vec3{6, 0, 0}});
-    const auto *data = frame->winds.data();
-    std::weak_ptr<const WindField::Frame> weak = frame;
+    auto frame = sceneFrame(at, {LinAlg::Vec3{2, 0, 0}, LinAlg::Vec3{6, 0, 0}});
+    const auto *data = frame->data();
+    std::weak_ptr<const SceneFrame> weak = frame;
     auto input = samplingInput(at);
     input.scenes.front().profile = frame;
     WallClockHistory<SimSceneStamp, [](const SimSceneStamp &scene) { return scene.profile->at; }> history(1);
     history.append(input.scenes.front());
     auto chart = frame; // 绘图与采样均借用同一原帧。
     frame.reset();
-    history.append({std::make_shared<const WindField::Frame>(at + std::chrono::seconds(1), 0, 60,
-        std::vector<std::optional<LinAlg::Vec3>>{LinAlg::Vec3{9, 0, 0}}), input.scenes.front().settings});
-    require(!weak.expired() && input.scenes.front().profile->winds.data() == data,
+    history.append({sceneFrame(at + std::chrono::seconds(1), {LinAlg::Vec3{9, 0, 0}}), input.scenes.front().settings});
+    require(!weak.expired() && input.scenes.front().profile->data() == data,
         "history replacement copied or released the sampling frame");
     const auto &field = *input.scenes.front().profile;
-    require(field.hasValidGrid() && field.windAt(30)->x() == 4,
+    require(WindProfile::hasValidGrid(field) && WindProfile::windAt(field, 30)->x() == 4,
         "direct field interpolation changed");
     auto detector = input.scenes.front().settings.detector;
     detector.accumFrames = 10;
@@ -88,8 +101,7 @@ static void fieldOwnershipAndSampling()
     require(weak.expired(), "original field remained alive after its last owner released it");
 
     auto invalid = samplingInput(at);
-    invalid.scenes.front().profile = std::make_shared<const WindField::Frame>(at, 0, 0,
-        std::vector<std::optional<LinAlg::Vec3>>{LinAlg::Vec3{1, 0, 0}});
+    invalid.scenes.front().profile = sceneFrame(at, {LinAlg::Vec3{1, 0, 0}}, 0);
     SimSpectrumGenerator generator;
     require(generator.synthesize(1, at, at + std::chrono::seconds(1), invalid).isEmpty(),
         "invalid field grid produced a spectrum");
@@ -99,4 +111,52 @@ static void fieldOwnershipAndSampling()
     qInfo("PASS: original field ownership, interpolation, spectrum equivalence and invalid grid");
 }
 
-int main() { synthesisHistory(); fieldOwnershipAndSampling(); }
+static void generatedFields()
+{
+    WindFieldSource source(nullptr);
+    const RxTime at{};
+    source.setKind(0); source.setSpeed(10); source.setDirection(350); source.setVertical(2);
+    const auto now = WindFieldSource::Clock::now();
+    const auto velocity = [](double speed, double direction) {
+        const double angle = direction * std::numbers::pi / 180.;
+        return LinAlg::Vec3{-speed * std::sin(angle), -speed * std::cos(angle), 2};
+    };
+    const auto low = velocity(10,350);
+    const auto uniform = source.field<SimCardChannelSpec>(at,now,7);
+    require(uniform->size() == 450 && uniform->heightStartM() == 0 && uniform->heightStepM() == 60
+        && uniform->at == at && uniform->elevationDeg == 90, "truth frame changed its grid or time");
+    for (const auto &v : *uniform) require(v && (*v-low).norm() < 1e-12,"uniform ENU conversion changed");
+    source.setKind(1); source.setSpeedGain(5); source.setDirectionGain(30); source.setTop(3000);
+    const auto shear = source.field<SimCardChannelSpec>(at,now,7);
+    const auto high = velocity(25,440);
+    auto expected = std::make_shared<SceneFrame>(at,90);
+    for (std::size_t i=0; i<shear->size(); ++i) {
+        const double f = std::clamp(60.0 * i / 3000.0,0.0,1.0);
+        (*expected)[i] = low*(1-f)+high*f;
+        require((*shear)[i] && (*(*shear)[i]-*(*expected)[i]).norm()<1e-12,
+            "shear no longer interpolates ENU components across north/top boundary");
+    }
+    auto input = samplingInput(at);
+    auto detector = input.scenes.front().settings.detector;
+    std::mt19937 generatedRng(123), referenceRng(123);
+    require(LidarForward::synthesize(detector,0,*shear,WorldModel(20,30),generatedRng)
+        == LidarForward::synthesize(detector,0,*expected,WorldModel(20,30),referenceRng),
+        "generated frame changed synthesis against the independent ENU grid");
+    source.setTop(0);
+    const auto invalid = source.field<SimCardChannelSpec>(at,now,7);
+    require(std::none_of(invalid->begin(),invalid->end(),[](const auto &v){return v.has_value();}),
+        "invalid shear top produced valid samples");
+    source.setTop(3000);
+    for(int temporal=1;temporal<=3;++temporal) {
+        source.setTemporal(temporal);
+        const auto time = WindFieldSource::Clock::now()+std::chrono::seconds(15);
+        const auto first = source.field<SimCardChannelSpec>(at,time,17);
+        const auto repeated = source.field<SimCardChannelSpec>(at,time,17);
+        const auto later = source.field<SimCardChannelSpec>(at,time+std::chrono::seconds(10),17);
+        for(std::size_t i=0;i<first->size();++i)
+            require((*(*first)[i]-*(*repeated)[i]).norm2()==0,"temporal generation retained hidden random state");
+        require((*first->front()-*later->front()).norm()>1e-6,"temporal generation stopped changing");
+    }
+    qInfo("PASS: static truth grid, uniform/shear ENU generation, invalid top and all temporal modes");
+}
+int main() { synthesisHistory(); fieldOwnershipAndSampling(); generatedFields(); }

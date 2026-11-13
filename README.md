@@ -1,3 +1,11 @@
+## 2026-11-14：删除 WindField.h（用户定）
+
+Windows/MSVC Release 与公开头编译通过，CTest 3/3；simonly 整体回归 10/10。
+
+仿真真值统一为 `VerticalWindProfileUnit<SimCardChannelSpec>`，使用 450 层、0 m 起点、60 m 间距及 90° 高度角，保持原真值高度网格。帧在最终地址填充后发布只读共享份额，场景历史、在途采样与真值图共用原数组；不新增包装层。`WindField.h` 与其动态 `Frame`、工厂入口删除。
+
+匀强、线性剪切的生成收回 SimCardDevice 的 `WindFieldSource::field<Spec>`；算法层 `WindProfile::windAt` 直接采样新帧，保留 ENU 插值、边界外取端值、精确节点和缺测行为。投影后网格仍检查有限正步长；层数和规格轴由编译期约束。时域变化、随机序列、固定累积窗口、四束反演、保存格式与取消链不变。下方历史记录中 WindField/视图相关旧接口由本条取代。本轮不推送。
+
 ## 2026-11-14 风廓线原帧直接传输（用户定）
 
 反演结果直接传递 VerticalWindProfileUnit<SimCardChannelSpec> 的只读份额；真值直接传递 shared_ptr<const WindField::Frame>。两图使用各自的具体原帧历史，删除 shareWindProfile 及旧元类型接线；不复制风层，不改变四束、场景历史、随机序列或算法。Windows/MSVC Release 构建及 CTest 3/3 通过；simonly 整体运行与页面回归 10/10 通过。 本轮不推送。

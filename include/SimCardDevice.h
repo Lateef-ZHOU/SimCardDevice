@@ -1,6 +1,5 @@
 #pragma once
 #include "WindBarbItem.h"
-#include "WindField.h"
 #include <QDateTime>
 #include <QtQml/qqmlregistration.h>
 #include "DAQChartSpecification.h"
@@ -38,7 +37,7 @@ struct SimCardProfilesQml
     QML_ANONYMOUS
 };
 
-using SimTruthFrame = std::shared_ptr<const WindField::Frame>;
+using SimTruthFrame = std::shared_ptr<const VerticalWindProfileUnit<SimCardChannelSpec>>;
 struct SimTruthFrameQml
 {
     Q_GADGET
@@ -326,13 +325,12 @@ private:
     }
     void onFieldChanged() { Q_EMIT this->logMessage(QStringLiteral("风场：") + field_.describe()); }
 
-    // [主] 历史直接持有风场原帧；仅在真值绘图边界创建视图，仍共用同一层数组。
+    // [主] 场景历史与真值绘图直接共享同一标准风廓线原帧。
     void onTick()
     {
         const RxTime time = std::chrono::system_clock::now();
         const auto at = std::chrono::steady_clock::now();
-        const auto profile = field_.field(time, SimCardConfig::rangeStartM,
-            SimCardConfig::gateSpacingM, SimCardConfig::geometry.row, at, seed_);
+        const auto profile = field_.field<SimCardChannelSpec>(time, at, seed_);
         scenes_.append({profile, {det_, penaltyDb(), SimCardConfig::framesPerSec, seed_}});
         Q_EMIT truthReady(profile);
     }
@@ -392,7 +390,7 @@ class SimTruthWindBarb
 #ifdef Q_MOC_RUN
     : public WindBarbChart
 #else
-    : public WindBarbItem<WindField::Frame>
+    : public WindBarbItem<VerticalWindProfileUnit<SimCardChannelSpec>>
 #endif
 {
     Q_OBJECT

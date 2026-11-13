@@ -1,4 +1,4 @@
-#include "WindField.h"
+#include "WindProfile.h"
 #include <optional>
 #include <QGuiApplication>
 #include <QQmlEngine>
@@ -68,14 +68,14 @@ int main(int argc, char **argv)
         card->captureScene();
         card->publishTruth();
         if (truth.size() != 2 || !truth[0] || !truth[1]
-            || truth[0]->at != truth[1]->at || truth[0]->winds.data() != truth[1]->winds.data()
-            || truth[0]->winds.size() != static_cast<std::size_t>(card->rows())) return 10;
+            || truth[0]->at != truth[1]->at || truth[0]->data() != truth[1]->data()
+            || truth[0]->size() != static_cast<std::size_t>(card->rows())) return 10;
         QObject::disconnect(truthConnection);
         const QPointer<QObject> lifetime(backend);
         app.processEvents();
         page.reset();
         if (lifetime) return 6;
-        if (!truth[0]->hasValidGrid() || !truth[0]->windAt(truth[0]->winds.start)) return 11;
+        if (!WindProfile::hasValidGrid(*truth[0]) || !WindProfile::windAt(*truth[0], truth[0]->heightStartM())) return 11;
     }
     return warned ? 4 : 0;
 }

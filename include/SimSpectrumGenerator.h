@@ -14,7 +14,8 @@
 #include <SimCardProtocol.h>
 #include "GimbalModel.h"
 #include "LidarForward.h"
-#include "WindField.h"
+#include "WindProfile.h"
+#include "SimCardRunSide.h"
 #include <memory>
 
 // 主项目的采样快照；历史拥有者在主线程取数，后台只读这一份自持输入。
@@ -27,7 +28,7 @@ struct SimSceneSettings
 };
 struct SimSceneStamp
 {
-    std::shared_ptr<const WindField::Frame> profile; // 原帧保活采样数组；时间不混用风场演化的单调钟。
+    std::shared_ptr<const VerticalWindProfileUnit<SimCardChannelSpec>> profile; // 原帧保活采样数组；时间不混用风场演化的单调钟。
     SimSceneSettings settings;
 };
 struct SimSamplingInput
@@ -54,7 +55,7 @@ public:
             if ((i && poses[i].first < poses[i - 1].first)
                 || !std::isfinite(poses[i].second.azimuth()) || !std::isfinite(poses[i].second.elevation())) return {};
         for (std::size_t i = 0; i < scenes.size(); ++i)
-            if (!scenes[i].profile || !scenes[i].profile->hasValidGrid() || scenes[i].settings.framesPerSec <= 0
+            if (!scenes[i].profile || !WindProfile::hasValidGrid(*scenes[i].profile) || scenes[i].settings.framesPerSec <= 0
                 || (i && scenes[i].profile->at < scenes[i - 1].profile->at)) return {};
 
         const auto seed = scenes.back().settings.seed;
