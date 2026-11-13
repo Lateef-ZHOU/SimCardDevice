@@ -1,4 +1,4 @@
-#include "WindProfile.h"
+#include "DAQFamily/WindProfile.h"
 #include <optional>
 #include <QGuiApplication>
 #include <QQmlEngine>

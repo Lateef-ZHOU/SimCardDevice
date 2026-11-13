@@ -28,3 +28,14 @@ add_test(NAME SimCardDevice_page COMMAND SimCardDevice_smoke)
 set_tests_properties(SimCardDevice_page PROPERTIES TIMEOUT 30
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QSG_RHI_BACKEND=null"
     ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
+
+add_executable(sim_forward forward.cpp)
+target_link_libraries(sim_forward PRIVATE Lidar::SimCardDevice)
+if(MSVC)
+    target_compile_options(sim_forward PRIVATE /W4 /WX /utf-8)
+else()
+    target_compile_options(sim_forward PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME sim_forward COMMAND sim_forward)
+set_tests_properties(sim_forward PROPERTIES TIMEOUT 30
+    ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")

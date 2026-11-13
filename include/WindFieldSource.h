@@ -10,7 +10,7 @@
 #include <QString>
 #include <QStringList>
 
-#include "DAQChannelSpec.h"
+#include "DAQFamily/DAQChannelSpec.h"
 #include <memory>
 
 // ============================================================

@@ -1,3 +1,9 @@
+## 2026-11-14：仿真正向模型归属（用户定）
+
+LidarForward.h 从 Algorithm 移入本库 include，随其迁入前向投影与缺测验证。风场、探测器配置和谱合成继续由仿真官邸负责；模型直接使用 FamilyCore 的风廓线帧、插值与转台模型，通用数学仍来自 Algorithm。随机数序列、固定累积窗口、谱布局、四束历史与共享份额不变，不在 Algorithm 保留转发头。
+
+Windows/MSVC Release、公开头编译和 CTest 4/4 通过，覆盖页面、正向投影、合成与 Handle 采样/取消。未更新远端版本，不推送。
+
 ## 2026-11-14：接入 FamilyCore（用户定）
 
 依赖声明与开关改用 FamilyCore / FAMILYCORE_WITH_*，协程头由 DeviceCore 提供。当前仅本地整理，GitHub 仍为 TaskCore，旧固定提交暂不更新；联调使用 `FETCHCONTENT_SOURCE_DIR_LIDAR_FAMILYCORE` 指向相邻 FamilyCore，并覆盖配套 DeviceCore/Algorithm 等源码。Windows 主程序或 simonly 的实际消费目标构建通过，业务与数据格式不变；未推送、未更新交付包。

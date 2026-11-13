@@ -12,9 +12,9 @@
 #include <QByteArray>
 #include <QtEndian>
 #include <SimCardProtocol.h>
-#include "GimbalModel.h"
+#include "GMBFamily/GimbalModel.h"
 #include "LidarForward.h"
-#include "WindProfile.h"
+#include "DAQFamily/WindProfile.h"
 #include "SimCardRunSide.h"
 #include <memory>
 
