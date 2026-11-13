@@ -60,7 +60,7 @@ struct SimCardChannelSpec
 {
     static constexpr const char *name = "SIM";
     static constexpr double wavelengthM = SimCardConfig::wavelengthM, zeroWindMHz = SimCardConfig::geometry.col / 2.0;
-    static constexpr int rows = SimCardConfig::geometry.row, columns = SimCardConfig::geometry.col;
+    static constexpr int rangeGateCount = SimCardConfig::geometry.row, frequencyBinCount = SimCardConfig::geometry.col;
     static constexpr double rangeStartM = SimCardConfig::rangeStartM, rangeStepM = SimCardConfig::gateSpacingM;
     static constexpr double frequencyStartMHz = 0.0, frequencyStepMHz = SimCardConfig::binMHz;
 };
@@ -94,7 +94,7 @@ private:
         frameTime_ = at;
         const QByteArrayView frame = raw.sliced(SimCardWire::headerBytes);
         std::vector<double> values;
-        values.reserve(std::size_t(SimCardChannelSpec::rows) * SimCardChannelSpec::columns);
+        values.reserve(std::size_t(SimCardChannelSpec::rangeGateCount) * SimCardChannelSpec::frequencyBinCount);
         for (qsizetype offset = 0; offset < frame.size(); offset += qsizetype(sizeof(quint16)))
             values.push_back(qFromUnaligned<quint16>(frame.constData() + offset));
         return Frame{DAQChannel<SimCardChannelSpec>(std::move(values))};
