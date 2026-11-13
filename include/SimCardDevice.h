@@ -220,8 +220,8 @@ Q_SIGNALS:
     void truthReady(VerticalWindProfilePtr profile);
     // 族信号按通道下标；本卡只有 0 = SIM。
     void lockChanged(HandleCore::ResourcePhase phase) override;
-    void spectrumReady(int channel, const LinearArray2D<double> &spectrum) override;
-    void radialReady(int channel, const LinearArray<double> &speeds, const LinearArray<double> &cnr) override;
+    void spectrumReady(int channel, const LinearSpectrumPtr &spectrum) override;
+    void radialReady(int channel, const LinearSeriesPtr &speeds, const LinearSeriesPtr &cnr) override;
     void profileReady(int channel, VerticalWindProfilePtr profile) override;
     void mountChanged();
     void mountOptionsChanged();
@@ -314,10 +314,9 @@ private:
     {
         const RxTime time = std::chrono::system_clock::now();
         const auto at = std::chrono::steady_clock::now();
-        const WindField::Frame grid{time, LinearArray<std::optional<LinAlg::Vec3>>(SimCardConfig::rangeStartM, SimCardConfig::gateSpacingM,
-            std::vector<std::optional<LinAlg::Vec3>>(SimCardConfig::geometry.row))};
-        const VerticalWindProfilePtr profile = shareWindProfile(std::make_shared<const WindField::Frame>(
-            field_.field(grid, at, seed_)));
+        const WindField::Frame grid{time, SimCardConfig::rangeStartM, SimCardConfig::gateSpacingM,
+            std::vector<std::optional<LinAlg::Vec3>>(SimCardConfig::geometry.row)};
+        const VerticalWindProfilePtr profile = shareWindProfile(field_.field(grid, at, seed_));
         scenes_.append({profile, {det_, penaltyDb(), SimCardConfig::framesPerSec, seed_}});
         Q_EMIT truthReady(profile);
     }

@@ -154,3 +154,12 @@ SimWindFields 与 SimDetectorFields 的普通行距明确使用 UICore FormStyle
 虚拟风场使用独立的 WindField::Frame：const 墙钟时间及 const 高度网格，生成结束后一次性构造；与实际采集通道的 VerticalWindProfileUnit<Spec> 区分。场景历史和真值图共享保活原帧的只读份额，固定累积窗口、历史抽取和合成行为保持。
 
 本轮使用本地源码覆盖验证，尚未推送；具体集成验证见主程序维护操作。
+
+## 2026-11-13：大数组固定对象与只读传输
+
+功率谱、径向风和 CNR 信号改传只读共享数组份额。WindFieldSource 直接发布工厂构建的只读风场帧，取消临时 Frame 的整体移动；场景历史、采样、取消和仿真数值不变。
+
+本轮使用本地源码依赖验证；上游及本库暂不推送，远端固定版本未更新。
+
+2026-11-13 本轮验证：Windows/MSVC Release 构建及公开头独立编译通过；build-params 中 CTest 2/2 通过。使用本地源码依赖，未验证 Linux 或远端拉取；暂不推送。
+

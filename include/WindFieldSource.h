@@ -130,7 +130,7 @@ public:
     }
 
     // 将时刻 now 的风场写入官邸给定的网格；时域变化按 now − 上次改动算，seed 只供随机起伏。
-    [[nodiscard]] WindField::Frame field(const WindField::Frame &profile, const Clock::time_point now, const unsigned seed) const
+    [[nodiscard]] std::shared_ptr<const WindField::Frame> field(const WindField::Frame &profile, const Clock::time_point now, const unsigned seed) const
     {
         const double t = std::chrono::duration<double>(now - since_).count();
         double s = speed_;
