@@ -9,7 +9,7 @@
 #include <memory>
 #include <QPointer>
 #include "DeviceBase.h"
-#include "DAQDevice.h"
+#include "DAQFamily/DAQDevice.h"
 #include "SimCardDevice.h"
 Q_IMPORT_QML_PLUGIN(LidarUIPlugin)
 Q_IMPORT_QML_PLUGIN(LidarChartsPlugin)

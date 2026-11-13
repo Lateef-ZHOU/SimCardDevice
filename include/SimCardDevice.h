@@ -3,7 +3,7 @@
 #include <QDateTime>
 #include <QtQml/qqmlregistration.h>
 #include "DAQChartSpecification.h"
-#include "AcqSaver.h"
+#include "DAQFamily/AcqSaver.h"
 #include "WindProfile.h"
 #include "WallClockHistory.h"
 #include <algorithm>
@@ -22,10 +22,10 @@
 #include <QVector>
 
 #include "LidarForward.h"     // Detector / Environment / Degradation
-#include "DAQDevice.h"           // 采集卡族两层
+#include "DAQFamily/DAQDevice.h"           // 采集卡族两层
 #include "SimCardRunSide.h"  // 宪法 + 收集器
 #include "WindFieldSource.h" // 虚拟风场源
-#include "GMBDevice.h"           // GMBFamily：所架云台的连接、身份与退场通知
+#include "GMBFamily/GMBDevice.h"           // GMBFamily：所架云台的连接、身份与退场通知
 #include "LidarSimCardHandle.h"    // 连接机制：钟 + 采样器
 
 // Qt 只登记具体结果元组；各项仍指向算法生成的原帧。
