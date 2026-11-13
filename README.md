@@ -1,3 +1,9 @@
+## 2026-11-14：清理 Collector 元类型登记（用户定）
+
+删除无用户的 Collector 只读份额 Q_DECLARE_METATYPE 声明；Collector 仅在 C++ 收集、协程及四束历史中流转。通道结果及风廓线的 Qt/QML 登记保持，算法、保存格式、取消链与数据保活方式不变。曲面轴配置和谱页保活范围暂缓；本轮不推送。
+
+验证：主程序原 build Windows/MSVC Release 增量构建通过，覆盖本官邸的元对象、QML 类型登记及链接；8 秒离屏存活冒烟通过，stderr 为空。仅本地验证，未连接实物。证据见 LiDAR_DataACQ/build/collector-metatype-build.log 与 collector-metatype-smoke.{out,err,json}。
+
 ## 2026-11-14：静态功率谱、径向风与 CNR（用户定）
 
 虚拟卡凑齐后直接填写 Spectrum<SimCardChannelSpec> 的最终数组；径向风/CNR、QML 图页接线改用静态帧只读份额，删除动态谱转换和旧信号。真值风场、随机序列、累积窗口、请求号、取消、四束历史和保存口径保持。

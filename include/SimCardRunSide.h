@@ -101,5 +101,3 @@ private:
     inline static std::atomic<quint64> nextRequestId_{0};
     const quint64 requestId_ = ++nextRequestId_; // 每次创建（含重试）获得不同的请求身份。
 };
-
-Q_DECLARE_METATYPE(std::shared_ptr<const SimCardCollector>)
