@@ -11,6 +11,13 @@
 #include <mutex>
 #include <thread>
 
+
+// 仅供同步发送表达式借用；返回视图不保活参数，不能跨语句保存。
+static std::span<const unsigned char> sendBytes(const QByteArray &bytes)
+{
+    return {reinterpret_cast<const unsigned char *>(bytes.constData()), static_cast<std::size_t>(bytes.size())};
+}
+
 using namespace std::chrono_literals;
 static void require(bool ok, const char *text)
 {
@@ -103,7 +110,7 @@ static void windowsAndState()
     require(handle.open({}) && until([&] { return !handle.isRunning(); }), "missing capture should fail open");
     handle.close();
     require(!handle.isOpen() && frames == 0, "missing capture created a working connection");
-    require(!handle.send(command(Command::Stop, 1)), "offline send accepted");
+    require(!handle.send(sendBytes(command(Command::Stop, 1))), "offline send accepted");
     RxTime capturedBegin{}, capturedEnd{};
     SimCardParams<Generator::Input> params;
     params.sourceKey = "source-A";
@@ -116,9 +123,9 @@ static void windowsAndState()
     for (const auto &bad : {QByteArray("short"), command(Command::Stop, 0) + 'x', command(static_cast<Command::Kind>(44), 0),
                            command(Command::Accumulate, 0, 0), command(Command::Accumulate, 0, -1),
                            command(Command::Accumulate, 0, std::numeric_limits<int>::max())})
-        require(!handle.send(bad), "invalid command accepted");
+        require(!handle.send(sendBytes(bad)), "invalid command accepted");
     const auto sentAt = std::chrono::system_clock::now();
-    require(handle.send(command(Command::Accumulate, 10)), "accumulation rejected");
+    require(handle.send(sendBytes(command(Command::Accumulate, 10))), "accumulation rejected");
     QThread::msleep(1150); // Owner is stalled: no early query, fixed window must not drift.
     require(queries == 0 && frames == 0, "timer or capture ran on worker");
     require(until([&] { return frames == 1; }), "missing first frame");
@@ -129,9 +136,9 @@ static void windowsAndState()
         require(read<quint64>(received) == 10 && read<int>(received, 8) == 1 &&
                 read<int>(received, 12) == 42, "request, state or moved input changed");
     }
-    require(handle.send(command(Command::Accumulate, 11)) && handle.send(command(Command::Stop, 11)), "cancel pending");
-    require(handle.send(command(Command::Accumulate, 12)) && handle.send(command(Command::Accumulate, 13)) &&
-            handle.send(command(Command::Stop, 12)), "replace pending");
+    require(handle.send(sendBytes(command(Command::Accumulate, 11))) && handle.send(sendBytes(command(Command::Stop, 11))), "cancel pending");
+    require(handle.send(sendBytes(command(Command::Accumulate, 12))) && handle.send(sendBytes(command(Command::Accumulate, 13))) &&
+            handle.send(sendBytes(command(Command::Stop, 12))), "replace pending");
     require(until([&] { return frames == 2; }) && queries == 2, "old stop affected replacement or canceled timer survived");
     {
         const std::lock_guard lock(gate);
@@ -146,19 +153,19 @@ static void windowsAndState()
     require(handle.open(params) && until([&] { return handle.isOpen(); }), "reopen for missing input");
     QCoreApplication::processEvents();
     const int beforeLogs = logs;
-    require(handle.send(command(Command::Accumulate, 14)) && until([&] { return queries == 3; }), "missing input not queried");
+    require(handle.send(sendBytes(command(Command::Accumulate, 14))) && until([&] { return queries == 3; }), "missing input not queried");
     require(frames == 2 && logs == beforeLogs, "missing input not silent");
     params.sourceKey = "source-B";
     params.capture = [&](RxTime, RxTime) -> std::optional<Input> { ++queries; Input input; input.empty = queries == 4; return input; };
     require(handle.open(params) && until([&] { return handle.isOpen(); }), "changed source failed to reconnect");
-    require(handle.send(command(Command::Accumulate, 15)) && until([&] { return queries == 4; }), "empty result capture");
-    require(handle.send(command(Command::Accumulate, 16)) && until([&] { return frames == 3; }), "next frame after empty result");
+    require(handle.send(sendBytes(command(Command::Accumulate, 15))) && until([&] { return queries == 4; }), "empty result capture");
+    require(handle.send(sendBytes(command(Command::Accumulate, 16))) && until([&] { return frames == 3; }), "next frame after empty result");
     {
         const std::lock_guard lock(gate);
         require(read<quint64>(received) == 16 && read<int>(received, 8) == 2,
                 "reconnect did not reset state, or empty result reset generator");
     }
-    require(handle.send(command(Command::Accumulate, 17)), "pending disconnect");
+    require(handle.send(sendBytes(command(Command::Accumulate, 17))), "pending disconnect");
     handle.close(); handle.close();
     const int closedQueries = queries;
     QThread::msleep(1050); QCoreApplication::processEvents();
@@ -180,8 +187,8 @@ static void shutdown()
         ++queries; Input input; input.entered = &entered; input.release = &release; return input;
     };
     require(handle->open(params) && until([&] { return handle->isOpen(); }), "blocking open");
-    require(handle->send(command(Command::Accumulate, 20)) && until([&] { return entered.available() > 0; }), "generator entry");
-    require(handle->send(command(Command::Stop, 20)) && handle->send(command(Command::Accumulate, 21)), "in-flight cancel/retry");
+    require(handle->send(sendBytes(command(Command::Accumulate, 20))) && until([&] { return entered.available() > 0; }), "generator entry");
+    require(handle->send(sendBytes(command(Command::Stop, 20))) && handle->send(sendBytes(command(Command::Accumulate, 21))), "in-flight cancel/retry");
     std::jthread unblock([&] { std::this_thread::sleep_for(50ms); release.release(); });
     handle.reset(); // Owner does not process events while waiting for worker.
     require(delivered && deliveredId == 20 && queries == 1, "close lost in-flight identity or waited for owner capture");
