@@ -116,10 +116,10 @@ private:
     }
 
     [[nodiscard]] bool connLoop(std::shared_ptr<SimCardConn<Generator>> connection,
-        std::function<void(std::shared_ptr<SimCardConn<Generator>>, const QByteArray &, RxTime)> sink) final
+        std::function<void(std::shared_ptr<SimCardConn<Generator>>, std::span<const unsigned char>, RxTime)> sink) final
     {
         connection->run([weak = std::weak_ptr(connection), sink = std::move(sink)](const QByteArray &frame, RxTime at) {
-            if (const auto c = weak.lock()) sink(c, frame, at);
+            if (const auto c = weak.lock()) sink(c, {reinterpret_cast<const unsigned char *>(frame.constData()), static_cast<std::size_t>(frame.size())}, at);
         });
         return true;
     }
@@ -131,8 +131,9 @@ private:
         if (connection) QMetaObject::invokeMethod(connection.get(), &SimCardConn<Generator>::quit, Qt::QueuedConnection);
     }
 
-    [[nodiscard]] bool connSend(std::shared_ptr<SimCardConn<Generator>> connection, const QByteArray &data) const final
+    [[nodiscard]] bool connSend(std::shared_ptr<SimCardConn<Generator>> connection, std::span<const unsigned char> view) const final
     {
+        const auto data = QByteArray::fromRawData(reinterpret_cast<const char *>(view.data()), static_cast<qsizetype>(view.size()));
         Q_ASSERT(QThread::currentThread() == this->thread());
         if (!connection)
         {
@@ -160,10 +161,10 @@ private:
         return true;
     }
 
-    [[nodiscard]] RXRuling onRX(const QByteArray &raw, RxTime at, std::shared_ptr<SimCardConn<Generator>>) final
-    { return {{reinterpret_cast<const unsigned char *>(raw.constData()),
-                 static_cast<std::size_t>(raw.size())}, RXRuling::Decode, at}; }
-    [[nodiscard]] TXRuling onTX(QByteArray &payload, std::shared_ptr<SimCardConn<Generator>>) const final
-    { return {{reinterpret_cast<const unsigned char *>(payload.constData()),
-                 static_cast<std::size_t>(payload.size())}, TXRuling::Encode}; }
+    [[nodiscard]] RXRuling onRX(std::span<const unsigned char> view, RxTime at, std::shared_ptr<SimCardConn<Generator>>) final
+    {
+        return {view, RXRuling::Decode, at}; }
+    [[nodiscard]] TXRuling onTX(std::span<const unsigned char> view, std::shared_ptr<SimCardConn<Generator>>) const final
+    {
+        return {{view.begin(), view.end()}, TXRuling::Encode}; }
 };
