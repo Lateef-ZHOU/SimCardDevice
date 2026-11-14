@@ -1,3 +1,9 @@
+## 2026-11-14：只读 span 接收裁决（用户定）
+
+2026-11-14 接收裁决适配：onRX 返回 `std::span<const unsigned char>` 借用接收数据，onData 同步接收零拷贝 QByteArray 视图。留存或异步投递前必须复制取得字节所有权，不能仅浅拷贝视图。协议、重连和关闭逻辑不变；与本地 HandleCore 同批使用，尚未推送。
+
+Windows/MSVC：build-rxspan 独立 Handle 构建及 sim_card_probe 1/1 通过。验证日志为相应构建目录下 rxspan-build.log / rxspan-test.log（Linux 使用上述命名）。
+
 ## 2026-11-14：清理 Collector 元类型登记（用户定）
 
 删除无用户的 Collector 只读份额 Q_DECLARE_METATYPE 声明；Collector 仅在 C++ 收集、协程及四束历史中流转。通道结果及风廓线的 Qt/QML 登记保持，算法、保存格式、取消链与数据保活方式不变。曲面轴配置和谱页保活范围暂缓；本轮不推送。

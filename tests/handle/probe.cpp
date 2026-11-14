@@ -94,7 +94,7 @@ static void windowsAndState()
     std::atomic<int> frames{0};
     CallbackHandle<ProbeHandle> handle([&](const QByteArray &data, RxTime at) {
         require(QThread::currentThread() != owner, "delivery ran on owner");
-        { const std::lock_guard lock(gate); received = data; receivedAt = at; }
+        { const std::lock_guard lock(gate); received = QByteArray(data.constData(), data.size()); receivedAt = at; }
         ++frames;
     });
     int queries = 0, logs = 0;
