@@ -1,4 +1,5 @@
 #pragma once
+#include <vector>
 #include <chrono>
 #include <concepts>
 #include <functional>
@@ -131,7 +132,7 @@ private:
         if (connection) QMetaObject::invokeMethod(connection.get(), &SimCardConn<Generator>::quit, Qt::QueuedConnection);
     }
 
-    [[nodiscard]] bool connSend(std::shared_ptr<SimCardConn<Generator>> connection, std::span<const unsigned char> view) const final
+    [[nodiscard]] bool connSend(std::shared_ptr<SimCardConn<Generator>> connection, const std::vector<unsigned char> &view) const final
     {
         const auto data = QByteArray::fromRawData(reinterpret_cast<const char *>(view.data()), static_cast<qsizetype>(view.size()));
         Q_ASSERT(QThread::currentThread() == this->thread());

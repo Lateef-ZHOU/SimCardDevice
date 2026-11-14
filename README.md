@@ -1,3 +1,11 @@
+## 2026-11-14：connSend 引用传输验证
+
+发送实现/测试替身适配 connSend 的 vector 只读引用；生产 RX 保持 span。Windows Release 独立构建和 CTest 1/1 通过，主程序增量构建和生命周期 8/8、8 秒离屏冒烟通过。证据相邻主程序 build/connsend-SimCardDevice-*.log。无硬件操作，仅本地、不推送。
+
+## 2026-11-14：connSend 使用自有数组的只读引用（用户定）
+
+connSend 覆盖改为 const std::vector<unsigned char>&，与 HandleCore 保持一致；仅同步读取最终报文字节，不增加成员缓存或兼容转发。接收视图、协议、重连及关闭行为不变。
+
 ## 2026-11-14：vector 引用发送验证
 
 测试命令适配 const vector& 发送入口；Windows 独立构建、公开头及 CTest 1/1 通过。证据主程序 build/vectorsend-SimCardDevice-{build,test}.log。未操作硬件、不推送。
