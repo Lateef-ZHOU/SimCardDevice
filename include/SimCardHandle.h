@@ -102,14 +102,14 @@ private:
         auto input = connection->params.capture(pending->begin, pending->end);
         if (!input) return;
         if (!connection->enqueue(pending->requestId, pending->begin, pending->end, std::move(*input)))
-            Q_EMIT this->logMessage(QStringLiteral("虚拟采集任务投递失败"));
+            Q_EMIT this->logMessage("虚拟采集任务投递失败");
     }
 
     [[nodiscard]] std::shared_ptr<SimCardConn<Generator>> connOpen(const SimCardParams<typename Generator::Input> &params) final
     {
         if (!params.capture)
         {
-            Q_EMIT this->logMessage(QStringLiteral("虚拟采集未提供取数函数，无法连接"));
+            Q_EMIT this->logMessage("虚拟采集未提供取数函数，无法连接");
             return {};
         }
         return std::make_shared<SimCardConn<Generator>>(params);
@@ -136,7 +136,7 @@ private:
         Q_ASSERT(QThread::currentThread() == this->thread());
         if (!connection)
         {
-            Q_EMIT this->logMessage(QStringLiteral("设备未连接，无法发送数据"));
+            Q_EMIT this->logMessage("设备未连接，无法发送数据");
             return false;
         }
         const auto command = SimCardWire::decode<SimCardWire::Command>(data);

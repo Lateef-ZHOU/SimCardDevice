@@ -1,4 +1,5 @@
 #pragma once
+#include <string>
 #include <SimCardHandle.h>
 #include "SimSpectrumGenerator.h"
 
@@ -11,5 +12,5 @@ public:
     ~LidarSimCardHandle() override = default;
 Q_SIGNALS:
     void connectionChanged(HandleCore::ResourcePhase connected) override;
-    void logMessage(const QString &text) const final;
+    void logMessage(const std::string &text) const final;
 };

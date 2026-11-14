@@ -1,3 +1,4 @@
+#include <string>
 #include "../CallbackHandle.h"
 #include <SimCardHandle.h>
 #include <QCoreApplication>
@@ -79,7 +80,7 @@ public:
     ~ProbeHandle() override = default;
 Q_SIGNALS:
     void connectionChanged(HandleCore::ResourcePhase connected) override;
-    void logMessage(const QString &text) const final;
+    void logMessage(const std::string &text) const final;
 };
 using Command = SimCardWire::Command;
 static QByteArray command(Command::Kind kind, quint64 id, int secs = 1)
@@ -98,7 +99,7 @@ static void windowsAndState()
         ++frames;
     });
     int queries = 0, logs = 0;
-    QObject::connect(&handle, &ProbeHandle::logMessage, &handle, [&](const QString &) { ++logs; });
+    QObject::connect(&handle, &ProbeHandle::logMessage, &handle, [&](const std::string &) { ++logs; });
     require(handle.open({}) && until([&] { return !handle.isRunning(); }), "missing capture should fail open");
     handle.close();
     require(!handle.isOpen() && frames == 0, "missing capture created a working connection");

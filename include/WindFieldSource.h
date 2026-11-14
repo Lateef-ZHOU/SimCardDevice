@@ -1,4 +1,6 @@
 #pragma once
+#include <format>
+#include <string>
 #include <utility>
 #include <algorithm>
 #include <chrono>
@@ -102,32 +104,31 @@ public:
     void setGustScale(const double v) { assign(gustScale_, v); }
 
     // 一句话描述（日志用）。
-    [[nodiscard]] QString describe() const
+    [[nodiscard]] std::string describe() const
     {
-        const QString base = QStringLiteral("%1 m/s 自 %2°，垂直 %3 m/s")
-                                 .arg(speed_, 0, 'f', 1).arg(direction_, 0, 'f', 0).arg(vertical_, 0, 'f', 1);
-        QString s = kind_ == 1 ? QStringLiteral("线性剪切，地面 ") + base +
-                                     QStringLiteral("，每千米风速 %1 m/s、风向 %2°，顶高 %3 m")
-                                         .arg(speedGain_, 0, 'f', 1).arg(directionGain_, 0, 'f', 0).arg(top_, 0, 'f', 0)
-                               : QStringLiteral("匀强，") + base;
+        const auto base = std::format("{:.1f} m/s 自 {:.0f}°，垂直 {:.1f} m/s", speed_, direction_, vertical_);
+        auto text = kind_ == 1
+            ? std::format("线性剪切，地面 {}，每千米风速 {:.1f} m/s、风向 {:.0f}°，顶高 {:.0f} m",
+                          base, speedGain_, directionGain_, top_)
+            : std::format("匀强，{}", base);
         switch (temporal_)
         {
         case Swing:
-            s += QStringLiteral("；周期摆动：风速 ±%1 m/s、风向 ±%2°，周期 %3 s")
-                     .arg(swingSpeed_, 0, 'f', 1).arg(swingDirection_, 0, 'f', 0).arg(period_, 0, 'f', 0);
+            text += std::format("；周期摆动：风速 ±{:.1f} m/s、风向 ±{:.0f}°，周期 {:.0f} s",
+                                swingSpeed_, swingDirection_, period_);
             break;
         case Ramp:
-            s += QStringLiteral("；线性过渡：风速 %1 m/s、风向 %2°，用 %3 s")
-                     .arg(rampSpeed_, 0, 'f', 1).arg(rampDirection_, 0, 'f', 0).arg(rampDuration_, 0, 'f', 0);
+            text += std::format("；线性过渡：风速 {:.1f} m/s、风向 {:.0f}°，用 {:.0f} s",
+                                rampSpeed_, rampDirection_, rampDuration_);
             break;
         case Gust:
-            s += QStringLiteral("；随机起伏：风速 σ %1 m/s、风向 σ %2°，时间尺度 %3 s")
-                     .arg(gustSpeed_, 0, 'f', 1).arg(gustDirection_, 0, 'f', 0).arg(gustScale_, 0, 'f', 0);
+            text += std::format("；随机起伏：风速 σ {:.1f} m/s、风向 σ {:.0f}°，时间尺度 {:.0f} s",
+                                gustSpeed_, gustDirection_, gustScale_);
             break;
         default:
             break;
         }
-        return s;
+        return text;
     }
 
     // 将时刻 now 的风场写入静态通道网格；90° 使规格距离直接作为真值高度。

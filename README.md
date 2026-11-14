@@ -1,3 +1,11 @@
+## 2026-11-14：UTF-8 日志接口（用户定）
+
+仿真 Handle 与采集设备日志统一为 UTF-8 std::string；场景设置、风场描述和动态消息改用 std::format，原有指定的小数精度保持。只改日志和接收测试，不改场景历史、合成、采样和生命周期。
+
+需要支持 C++20 std::format 的标准库。本轮仅本地修改与验证，不推送。
+
+验证：独立 Handle 测试 1/1（build-rxspan/logstring-*.log）、FamilyCore processing_contract 1/1、主程序增量构建及生命周期 8/8 通过。
+
 ## 2026-11-14：适配 TXRuling 只读 span（用户定）
 
 onTX 返回输入字节的只读 span，命令仍在 connSend 同步解码为自有参数。 重连和关闭保持，与本地 HandleCore 同批使用，暂不推送。

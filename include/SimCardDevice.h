@@ -1,4 +1,6 @@
 #pragma once
+#include <string>
+#include <format>
 #include "WindBarbItem.h"
 #include "SurfaceItem.h"
 #include "Wind2DItem.h"
@@ -129,8 +131,7 @@ public:
     {
         if (accumSec < SimCardConfig::AccumSecMin || accumSec > SimCardConfig::AccumSecMax)
         {
-            Q_EMIT this->logMessage(QStringLiteral("累积时间 %1 秒超出本型号范围（%2~%3 秒），未启动")
-                                        .arg(accumSec).arg(SimCardConfig::AccumSecMin).arg(SimCardConfig::AccumSecMax));
+            Q_EMIT this->logMessage(std::format("累积时间 {} 秒超出本型号范围（{}~{} 秒），未启动", accumSec, SimCardConfig::AccumSecMin, SimCardConfig::AccumSecMax));
             return std::nullopt;
         }
         return DAQParameters(*this, accumSec, std::move(pose), std::move(saveRoot), std::move(sessionDir), sync);
@@ -191,15 +192,14 @@ public:
             return;
         if (!this->lockMatches({}))
         {
-            Q_EMIT this->logMessage(QStringLiteral("设备正被「%1」占用，不能换转台").arg(this->holder().value()));
+            Q_EMIT this->logMessage(std::format("设备正被「{}」占用，不能换转台", this->holder().value().toStdString()));
             return;
         }
         mount_ = i;
         if (this->isOpen())
             open();
         else
-            Q_EMIT this->logMessage(QStringLiteral("架在：%1 · %2（连接时生效）")
-                                             .arg(mounts_[i].get().device().displayName, mounts_[i].get().device().subtitle));
+            Q_EMIT this->logMessage(std::format("架在：{} · {}（连接时生效）", mounts_[i].get().device().displayName.toStdString(), mounts_[i].get().device().subtitle.toStdString()));
         Q_EMIT mountChanged();
     }
     [[nodiscard]] WindFieldSource *fieldSource() { return &field_; }
@@ -218,23 +218,23 @@ public:
     [[nodiscard]] static int rows() { return SimCardConfig::geometry.row; }
     [[nodiscard]] static int cols() { return SimCardConfig::geometry.col; }
     [[nodiscard]] static double gateSpacing() { return SimCardConfig::gateSpacingM; }
-    void setCnrAt1km(const double v) { assignScene(det_.cnrAt1kmDb, v, QStringLiteral("1 km 处 CNR（dB）")); }
-    void setExtinction(const double v) { assignScene(det_.extinctionDbPerKm, v, QStringLiteral("消光（dB/km）")); }
-    void setOverlapRange(const double v) { assignScene(det_.overlapRangeM, v, QStringLiteral("重叠距离（m）")); }
-    void setFloorCounts(const double v) { assignScene(det_.floorCounts, v, QStringLiteral("单帧噪声底（计数）")); }
-    void setPeakWidth(const double v) { assignScene(det_.peakWidthBins, v, QStringLiteral("谱峰宽（频点）")); }
-    void setTemperature(const double v) { assignScene(env_.temperatureC, v, QStringLiteral("温度（℃）")); }
-    void setLowC(const double v) { assignScene(deg_.lowC, v, QStringLiteral("舒适区下限（℃）")); }
-    void setHighC(const double v) { assignScene(deg_.highC, v, QStringLiteral("舒适区上限（℃）")); }
-    void setDbPerDegBelow(const double v) { assignScene(deg_.dbPerDegBelow, v, QStringLiteral("低温折减（dB/℃）")); }
-    void setDbPerDegAbove(const double v) { assignScene(deg_.dbPerDegAbove, v, QStringLiteral("高温折减（dB/℃）")); }
+    void setCnrAt1km(const double v) { assignScene(det_.cnrAt1kmDb, v, "1 km 处 CNR（dB）"); }
+    void setExtinction(const double v) { assignScene(det_.extinctionDbPerKm, v, "消光（dB/km）"); }
+    void setOverlapRange(const double v) { assignScene(det_.overlapRangeM, v, "重叠距离（m）"); }
+    void setFloorCounts(const double v) { assignScene(det_.floorCounts, v, "单帧噪声底（计数）"); }
+    void setPeakWidth(const double v) { assignScene(det_.peakWidthBins, v, "谱峰宽（频点）"); }
+    void setTemperature(const double v) { assignScene(env_.temperatureC, v, "温度（℃）"); }
+    void setLowC(const double v) { assignScene(deg_.lowC, v, "舒适区下限（℃）"); }
+    void setHighC(const double v) { assignScene(deg_.highC, v, "舒适区上限（℃）"); }
+    void setDbPerDegBelow(const double v) { assignScene(deg_.dbPerDegBelow, v, "低温折减（dB/℃）"); }
+    void setDbPerDegAbove(const double v) { assignScene(deg_.dbPerDegAbove, v, "高温折减（dB/℃）"); }
     void setSeed(const int v)
     {
         const auto s = static_cast<unsigned>(v);
         if (s == seed_)
             return;
         seed_ = s;
-        Q_EMIT this->logMessage(QStringLiteral("随机种子：%1").arg(v));
+        Q_EMIT this->logMessage(std::format("随机种子：{}", v));
         Q_EMIT sceneChanged();
     }
 
@@ -254,7 +254,7 @@ public Q_SLOTS:
     {
         if (mounts_.empty())
         {
-            Q_EMIT this->logMessage(QStringLiteral("没有可架的转台，虚拟采集卡起不来"));
+            Q_EMIT this->logMessage("没有可架的转台，虚拟采集卡起不来");
             return false;
         }
         GMBFamily &g = mounts_[mount_].get();
@@ -273,9 +273,9 @@ public Q_SLOTS:
         };
         const bool accepted = LidarSimCardHandle::open(p); // 本槽按名遮住 Handle::open
         if (accepted)
-            Q_EMIT this->logMessage(QStringLiteral("架在：%1 · %2").arg(g.device().displayName, g.device().subtitle));
+            Q_EMIT this->logMessage(std::format("架在：{} · {}", g.device().displayName.toStdString(), g.device().subtitle.toStdString()));
         else
-            Q_EMIT this->logMessage(QStringLiteral("虚拟采集卡已在运行")); // 已连接时不改当前请求。
+            Q_EMIT this->logMessage("虚拟采集卡已在运行"); // 已连接时不改当前请求。
         return accepted;
     }
     void close() { LidarSimCardHandle::close(); }
@@ -320,15 +320,15 @@ private:
                 .dbPerDegAbove = SimCardConfig::dbPerDegAboveDefault};
     }
     // 场景参数的写口只改值、记日志：下一拍进快照。
-    void assignScene(double &slot, const double v, const QString &what)
+    void assignScene(double &slot, const double v, const std::string &what)
     {
         if (slot == v)
             return;
         slot = v;
-        Q_EMIT this->logMessage(what + QStringLiteral("：%1").arg(v));
+        Q_EMIT this->logMessage(std::format("{}：{}", what, v));
         Q_EMIT sceneChanged();
     }
-    void onFieldChanged() { Q_EMIT this->logMessage(QStringLiteral("风场：") + field_.describe()); }
+    void onFieldChanged() { Q_EMIT this->logMessage(std::format("风场：{}", field_.describe())); }
 
     // [主] 场景历史与真值绘图直接共享同一标准风廓线原帧。
     void onTick()
