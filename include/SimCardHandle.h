@@ -163,6 +163,7 @@ private:
     [[nodiscard]] RXRuling onRX(const QByteArray &raw, RxTime at, std::shared_ptr<SimCardConn<Generator>>) final
     { return {{reinterpret_cast<const unsigned char *>(raw.constData()),
                  static_cast<std::size_t>(raw.size())}, RXRuling::Decode, at}; }
-    [[nodiscard]] TXRuling onTX(const QByteArray &payload, std::shared_ptr<SimCardConn<Generator>>) const final
-    { return {payload, TXRuling::Encode}; }
+    [[nodiscard]] TXRuling onTX(QByteArray &payload, std::shared_ptr<SimCardConn<Generator>>) const final
+    { return {{reinterpret_cast<const unsigned char *>(payload.constData()),
+                 static_cast<std::size_t>(payload.size())}, TXRuling::Encode}; }
 };
