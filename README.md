@@ -1,3 +1,7 @@
+## 2026-11-17：onTX 接入 vector 只读引用（用户定）
+
+onTX 输入统一为 const std::vector<unsigned char>&，同步传参不复制调用方数组；RX 仍用只读 span。仿真命令解码和工作线程交付保持，裁决仍取得独立字节所有权。 不新增成员状态；使用相邻本地 HandleCore 源码覆盖，远端锁定版本暂不变，不推送。Windows build-rxspan 独立 Handle Release 与 CTest 1/1 通过。 证据见主程序 docs/maintenance/validation.md 本轮记录。
+
 ## 2026-11-14：connSend 引用传输验证
 
 发送实现/测试替身适配 connSend 的 vector 只读引用；生产 RX 保持 span。Windows Release 独立构建和 CTest 1/1 通过，主程序增量构建和生命周期 8/8、8 秒离屏冒烟通过。证据相邻主程序 build/connsend-SimCardDevice-*.log。无硬件操作，仅本地、不推送。

@@ -165,7 +165,7 @@ private:
     [[nodiscard]] RXRuling onRX(std::span<const unsigned char> view, RxTime at, std::shared_ptr<SimCardConn<Generator>>) final
     {
         return {view, RXRuling::Decode, at}; }
-    [[nodiscard]] TXRuling onTX(std::span<const unsigned char> view, std::shared_ptr<SimCardConn<Generator>>) const final
+    [[nodiscard]] TXRuling onTX(const std::vector<unsigned char> &payload, std::shared_ptr<SimCardConn<Generator>>) const final
     {
-        return {{view.begin(), view.end()}, TXRuling::Encode}; }
+        return {{payload.begin(), payload.end()}, TXRuling::Encode}; }
 };
