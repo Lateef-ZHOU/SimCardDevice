@@ -66,8 +66,8 @@ class SimCardDevice final
 #endif
 {
     Q_OBJECT
-    Q_PROPERTY(QString displayName MEMBER displayName CONSTANT)
-    Q_PROPERTY(QString subtitle MEMBER subtitle CONSTANT)
+    Q_PROPERTY(std::string displayName MEMBER displayName CONSTANT)
+    Q_PROPERTY(std::string subtitle MEMBER subtitle CONSTANT)
     Q_PROPERTY(bool isOpen READ isOpen)
     Q_PROPERTY(QVariant holder READ qmlHolder)
     QML_ELEMENT
@@ -109,7 +109,7 @@ public:
 
     // mounts = 可以架上去的云台（装配根交，次序即页面次序）；出生选中虚拟云台（没有就选第一台），连接时才架上去起采样器。
     explicit SimCardDevice(Mounts mounts, QObject *parent = nullptr)
-        : DAQDevice(QStringLiteral("采集·仿真"), QStringLiteral("450×200"), parent)
+        : DAQDevice("采集·仿真", "450×200", parent)
     {
         setObjectName(QStringLiteral("SimCard")); // ASCII 标识：落盘会话目录名用
         for (GMBFamily &gimbal : mounts) addGimbal(&objectOf(gimbal));
@@ -180,7 +180,7 @@ public:
         for (const auto &m : mounts_)
         {
             const auto &device = m.get().device();
-            options << QVariantMap{{"name", device.displayName}, {"subtitle", device.subtitle}};
+            options << QVariantMap{{"name", QString::fromStdString(device.displayName)}, {"subtitle", QString::fromStdString(device.subtitle)}};
         }
         return options;
     }
@@ -199,7 +199,7 @@ public:
         if (this->isOpen())
             open();
         else
-            Q_EMIT this->logMessage(std::format("架在：{} · {}（连接时生效）", mounts_[i].get().device().displayName.toStdString(), mounts_[i].get().device().subtitle.toStdString()));
+            Q_EMIT this->logMessage(std::format("架在：{} · {}（连接时生效）", mounts_[i].get().device().displayName, mounts_[i].get().device().subtitle));
         Q_EMIT mountChanged();
     }
     [[nodiscard]] WindFieldSource *fieldSource() { return &field_; }
@@ -273,7 +273,7 @@ public Q_SLOTS:
         };
         const bool accepted = LidarSimCardHandle::open(p); // 本槽按名遮住 Handle::open
         if (accepted)
-            Q_EMIT this->logMessage(std::format("架在：{} · {}", g.device().displayName.toStdString(), g.device().subtitle.toStdString()));
+            Q_EMIT this->logMessage(std::format("架在：{} · {}", g.device().displayName, g.device().subtitle));
         else
             Q_EMIT this->logMessage("虚拟采集卡已在运行"); // 已连接时不改当前请求。
         return accepted;
