@@ -1,3 +1,7 @@
+## 2026-11-17：占用者名称使用标准字符串（用户定）
+
+DeviceCore::holder 改为 optional<std::string> 后，换转台拒绝日志直接格式化返回的 UTF-8 名称，删除 toStdString 转换。占用判断、换转台、采样及取消链保持，验证见主程序维护操作；暂不推送。
+
 ## 2026-11-17：命令集合使用 vector（用户定）
 
 Collector::buildStart/buildStop 和设备 stopCommands 接入 std::vector<std::vector<unsigned char>>。原 encode 在命令集合出口转为自有字节；请求号、累积/停止命令、重试生成新身份以及旧结果拒收保持。

@@ -192,7 +192,7 @@ public:
             return;
         if (!this->lockMatches({}))
         {
-            Q_EMIT this->logMessage(std::format("设备正被「{}」占用，不能换转台", this->holder().value().toStdString()));
+            Q_EMIT this->logMessage(std::format("设备正被「{}」占用，不能换转台", this->holder().value()));
             return;
         }
         mount_ = i;
