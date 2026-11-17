@@ -1,10 +1,10 @@
 #pragma once
+#include <vector>
 #include <optional>
 #include <algorithm>
 #include <chrono>
 #include <atomic>
 #include <QByteArray>
-#include <QList>
 #include <QVector>
 #include <QtEndian>
 
@@ -71,13 +71,15 @@ public:
     // 族模板层按已校验的请求参数直接构造完整实例；每次构造（含重试）获得新的请求身份。
     explicit SimCardCollector(const DAQParameters &parameters)
         : TypedDAQCollector(parameters) {}
-    [[nodiscard]] QList<QByteArray> buildStart() const override
+    [[nodiscard]] std::vector<std::vector<unsigned char>> buildStart() const override
     {
-        return {SimCardWire::encode(SimCardWire::Command{SimCardWire::Command::Accumulate, parameters.accumSec, requestId_})};
+        const auto command = SimCardWire::encode(SimCardWire::Command{SimCardWire::Command::Accumulate, parameters.accumSec, requestId_});
+        return {{command.cbegin(), command.cend()}};
     }
-    [[nodiscard]] QList<QByteArray> buildStop() const override
+    [[nodiscard]] std::vector<std::vector<unsigned char>> buildStop() const override
     {
-        return {SimCardWire::encode(SimCardWire::Command{SimCardWire::Command::Stop, 0, requestId_})};
+        const auto command = SimCardWire::encode(SimCardWire::Command{SimCardWire::Command::Stop, 0, requestId_});
+        return {{command.cbegin(), command.cend()}};
     }
     // 看门狗：累积时长之外再给两秒余量
     [[nodiscard]] int timeoutMs() const override { return parameters.accumSec * 1000 + 2000; }

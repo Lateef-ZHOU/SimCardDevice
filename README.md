@@ -1,3 +1,9 @@
+## 2026-11-17：命令集合使用 vector（用户定）
+
+Collector::buildStart/buildStop 和设备 stopCommands 接入 std::vector<std::vector<unsigned char>>。原 encode 在命令集合出口转为自有字节；请求号、累积/停止命令、重试生成新身份以及旧结果拒收保持。
+
+不新增命令缓存或兼容包装。验证见主程序 docs/maintenance/validation.md；使用相邻源码覆盖，暂不推送。
+
 ## 2026-11-17：onTX 接入 vector 只读引用（用户定）
 
 onTX 输入统一为 const std::vector<unsigned char>&，同步传参不复制调用方数组；RX 仍用只读 span。仿真命令解码和工作线程交付保持，裁决仍取得独立字节所有权。 不新增成员状态；使用相邻本地 HandleCore 源码覆盖，远端锁定版本暂不变，不推送。Windows build-rxspan 独立 Handle Release 与 CTest 1/1 通过。 证据见主程序 docs/maintenance/validation.md 本轮记录。
