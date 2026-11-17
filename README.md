@@ -1,3 +1,7 @@
+## 2026-11-17：构造链接收 QObject 父对象（用户定）
+
+SimCardHandle 构造显式接收 parent 并交入 Handle，LidarSimCardHandle 沿用继承构造，由 QThread/QObject 建立父子关系。原累积定时器和回调初始化保持，默认独立构造仍有效；采样、重试、取消及关闭链不变。验证见主程序维护操作，暂不推送。
+
 ## 2026-11-17：占用者名称使用标准字符串（用户定）
 
 DeviceCore::holder 改为 optional<std::string> 后，换转台拒绝日志直接格式化返回的 UTF-8 名称，删除 toStdString 转换。占用判断、换转台、采样及取消链保持，验证见主程序维护操作；暂不推送。

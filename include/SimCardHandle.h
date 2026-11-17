@@ -72,7 +72,7 @@ class SimCardHandle : public Handle<SimCardParams<typename Generator::Input>, Si
 {
     using Base = Handle<SimCardParams<typename Generator::Input>, SimCardConn<Generator>>;
 public:
-    SimCardHandle()
+    explicit SimCardHandle(QObject *parent = nullptr) : Base(parent)
     {
         due_.setSingleShot(true);
         due_.setTimerType(Qt::PreciseTimer);
