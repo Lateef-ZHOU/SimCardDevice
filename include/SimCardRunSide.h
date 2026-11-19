@@ -4,8 +4,7 @@
 #include <algorithm>
 #include <chrono>
 #include <atomic>
-#include <QByteArray>
-#include <QVector>
+#include <span>
 #include <QtEndian>
 
 #include "DAQFamily/DAQCollector.h"         // DAQCollector / RxTime
@@ -86,16 +85,16 @@ private:
 
     // 一包即一整帧：校验后去掉报头直接解析，无需攒缓冲。
     // 单路 SIM：与合成器同一组标定（频点 i 记作 i MHz、系数 freq2WsSlope，零多普勒在中心频点）。
-    std::optional<Frame> assemble(QByteArrayView raw, RxTime at) override
+    std::optional<Frame> assemble(std::span<const unsigned char> raw, RxTime at) override
     {
-        if (raw.size() != SimCardWire::headerBytes + SimCardConfig::frameBytes
+        if (raw.size() != static_cast<std::size_t>(SimCardWire::headerBytes + SimCardConfig::frameBytes)
             || qFromUnaligned<quint64>(raw.data()) != requestId_)
             return std::nullopt; // 不完整报文或已取消/重试的旧请求：不认
         frameTime_ = at;
-        const QByteArrayView frame = raw.sliced(SimCardWire::headerBytes);
+        const auto frame = raw.subspan(SimCardWire::headerBytes);
         auto values = std::make_unique<Spectrum<simCardParams>>();
-        for (qsizetype offset = 0; offset < frame.size(); offset += qsizetype(sizeof(quint16)))
-            (*values)[static_cast<std::size_t>(offset) / sizeof(quint16)] = qFromUnaligned<quint16>(frame.constData() + offset);
+        for (std::size_t offset = 0; offset < frame.size(); offset += sizeof(quint16))
+            (*values)[offset / sizeof(quint16)] = qFromUnaligned<quint16>(frame.data() + offset);
         return Frame{DAQChannel<simCardParams>(std::move(values), "SIM")};
     }
     inline static std::atomic<quint64> nextRequestId_{0};
