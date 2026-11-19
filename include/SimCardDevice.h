@@ -47,7 +47,7 @@ struct SimCardProfilesQml
     QML_ANONYMOUS
 };
 
-using SimTruthFrame = std::shared_ptr<const VerticalWindProfileUnit<SimCardChannelSpec>>;
+using SimTruthFrame = std::shared_ptr<const VerticalWindProfileUnit<simCardParams>>;
 struct SimTruthFrameQml
 {
     Q_GADGET
@@ -144,7 +144,7 @@ public:
             {"heightBins", rows()}, {"maxHeight", rows() * gateSpacing()},
             {"windowSeconds", SimCardConfig::truthWindowSec},
             {"columnSeconds", std::chrono::duration<double>(SimCardConfig::fieldTick).count()}};
-        const auto plotConfiguration = DAQChartSpecification::make<SimCardChannelSpec>(
+        const auto plotConfiguration = DAQChartSpecification::make<simCardParams>(
             -static_cast<int>(SimCardConfig::geometry.wsAbsMax()),
             static_cast<int>(SimCardConfig::geometry.wsAbsMax()), SimCardConfig::maxCounts);
         return {{"truthConfiguration", truthConfiguration},
@@ -335,7 +335,7 @@ private:
     {
         const RxTime time = std::chrono::system_clock::now();
         const auto at = std::chrono::steady_clock::now();
-        const auto profile = field_.field<SimCardChannelSpec>(time, at, seed_);
+        const auto profile = field_.field<simCardParams>(time, at, seed_);
         scenes_.append({profile, {det_, penaltyDb(), SimCardConfig::framesPerSec, seed_}});
         Q_EMIT truthReady(profile);
     }
@@ -395,7 +395,7 @@ class SimTruthWindBarb
 #ifdef Q_MOC_RUN
     : public WindBarbChart
 #else
-    : public WindBarbItem<VerticalWindProfileUnit<SimCardChannelSpec>>
+    : public WindBarbItem<VerticalWindProfileUnit<simCardParams>>
 #endif
 {
     Q_OBJECT

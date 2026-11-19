@@ -56,16 +56,14 @@ inline constexpr qsizetype frameBytes =
 } // namespace SimCardConfig
 
 // 单路 SIM 规格：与合成器同一组标定（频点 i 记作 i MHz，零多普勒在中心频点）。
-struct SimCardChannelSpec
-{
-    static constexpr const char *name = "SIM";
-    static constexpr double wavelengthM = SimCardConfig::wavelengthM, zeroWindMHz = SimCardConfig::geometry.col / 2.0;
-    static constexpr int rangeGateCount = SimCardConfig::geometry.row, frequencyBinCount = SimCardConfig::geometry.col;
-    static constexpr double rangeStartM = SimCardConfig::rangeStartM, rangeStepM = SimCardConfig::gateSpacingM;
-    static constexpr double frequencyStartMHz = 0.0, frequencyStepMHz = SimCardConfig::binMHz;
+inline constexpr DAQParams simCardParams{
+    .wavelengthM = SimCardConfig::wavelengthM, .zeroWindMHz = SimCardConfig::geometry.col / 2.0,
+    .rangeStartM = SimCardConfig::rangeStartM, .rangeStepM = SimCardConfig::gateSpacingM,
+    .frequencyStartMHz = 0.0, .frequencyStepMHz = SimCardConfig::binMHz,
+    .rangeGateCount = SimCardConfig::geometry.row, .frequencyBinCount = SimCardConfig::geometry.col,
 };
 
-class SimCardCollector final : public TypedDAQCollector<DAQChannel<SimCardChannelSpec>>
+class SimCardCollector final : public TypedDAQCollector<DAQChannel<simCardParams>>
 {
 public:
     // 族模板层按已校验的请求参数直接构造完整实例；每次构造（含重试）获得新的请求身份。
@@ -95,10 +93,10 @@ private:
             return std::nullopt; // 不完整报文或已取消/重试的旧请求：不认
         frameTime_ = at;
         const QByteArrayView frame = raw.sliced(SimCardWire::headerBytes);
-        auto values = std::make_unique<Spectrum<SimCardChannelSpec>>();
+        auto values = std::make_unique<Spectrum<simCardParams>>();
         for (qsizetype offset = 0; offset < frame.size(); offset += qsizetype(sizeof(quint16)))
             (*values)[static_cast<std::size_t>(offset) / sizeof(quint16)] = qFromUnaligned<quint16>(frame.constData() + offset);
-        return Frame{DAQChannel<SimCardChannelSpec>(std::move(values))};
+        return Frame{DAQChannel<simCardParams>(std::move(values), "SIM")};
     }
     inline static std::atomic<quint64> nextRequestId_{0};
     const quint64 requestId_ = ++nextRequestId_; // 每次创建（含重试）获得不同的请求身份。

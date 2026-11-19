@@ -1,11 +1,10 @@
 #include "LidarForward.h"
 #include <cmath>
 #include <chrono>
-struct Spec {
-    static constexpr const char *name = "forward";
-    static constexpr int rangeGateCount = 3, frequencyBinCount = 1;
-    static constexpr double rangeStartM = 0, rangeStepM = 10, frequencyStartMHz = 0, frequencyStepMHz = 1;
-    static constexpr double wavelengthM = 1.55e-6, zeroWindMHz = 80;
+inline constexpr DAQParams Spec{
+    .wavelengthM = 1.55e-6, .zeroWindMHz = 80,
+    .rangeStartM = 0, .rangeStepM = 10, .frequencyStartMHz = 0, .frequencyStepMHz = 1,
+    .rangeGateCount = 3, .frequencyBinCount = 1,
 };
 int main() {
     VerticalWindProfileUnit<Spec> hole(std::chrono::system_clock::now(), 90);
