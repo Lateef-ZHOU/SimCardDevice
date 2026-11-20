@@ -12,7 +12,7 @@
 #include <QString>
 #include <QStringList>
 
-#include "DAQFamily/DAQChannelSpec.h"
+#include "DAQFamily/DAQFrames.h"
 #include <memory>
 
 // ============================================================
@@ -134,7 +134,7 @@ public:
     // 将时刻 now 的风场写入静态通道网格；90° 使规格距离直接作为真值高度。
     // 时域变化按 now − 上次改动算，seed 只供随机起伏。
     template<class Range>
-    [[nodiscard]] std::shared_ptr<const VerticalWindProfileUnit<Range>> field(std::chrono::system_clock::time_point at, const Clock::time_point now, const unsigned seed) const
+    [[nodiscard]] std::shared_ptr<const WindProfileFrame<Range>> field(std::chrono::system_clock::time_point at, const Clock::time_point now, const unsigned seed) const
     {
         const double t = std::chrono::duration<double>(now - since_).count();
         double s = speed_;
@@ -163,7 +163,7 @@ public:
             break;
         }
         s = std::max(s, 0.0); // 风速为模，负值贴零，风向另行表达。
-        auto result = std::make_shared<VerticalWindProfileUnit<Range>>(at, 90.0);
+        auto result = std::make_shared<WindProfileFrame<Range>>(at, 1.0);
         const auto velocity = [](double speed, double direction, double vertical) {
             const double rad = direction * std::numbers::pi / 180.0;
             return LinAlg::Vec3{-speed * std::sin(rad), -speed * std::cos(rad), vertical};

@@ -48,7 +48,7 @@ struct SimCardProfilesQml
     QML_ANONYMOUS
 };
 
-using SimTruthFrame = std::shared_ptr<const VerticalWindProfileUnit<SimCardRange>>;
+using SimTruthFrame = std::shared_ptr<const WindProfileFrame<SimCardRange>>;
 struct SimTruthFrameQml
 {
     Q_GADGET
@@ -396,7 +396,7 @@ class SimTruthWindBarb
 #ifdef Q_MOC_RUN
     : public WindBarbChart
 #else
-    : public WindBarbItem<VerticalWindProfileUnit<SimCardRange>>
+    : public WindBarbItem<WindProfileFrame<SimCardRange>>
 #endif
 {
     Q_OBJECT

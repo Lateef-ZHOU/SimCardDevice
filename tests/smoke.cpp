@@ -22,7 +22,7 @@ Channels sampleChannels(std::index_sequence<I...>)
         using S = std::remove_const_t<typename decltype(C::spectrum)::element_type>;
         auto spectrum = std::make_unique<S>();
         std::fill(spectrum->begin(), spectrum->end(), 1.0);
-        return C(std::move(spectrum), UniformMapping<0.0, 1.0, S::FrequencyType::count>{});
+        return C(std::move(spectrum), LinearMapping<0.0, 1.0, S::ColumnAxisType::count>{});
     };
     return std::make_shared<typename Channels::element_type>(channel.template operator()<std::tuple_element_t<I, typename Channels::element_type>>()...);
 }
@@ -84,7 +84,7 @@ int main(int argc, char **argv)
         app.processEvents();
         page.reset();
         if (lifetime) return 6;
-        if (!WindProfile::hasValidGrid(*truth[0]) || !WindProfile::windAt(*truth[0], truth[0]->heightStartM())) return 11;
+        if (!WindProfile::hasValidGrid(*truth[0]) || !WindProfile::windAt(*truth[0], truth[0]->start())) return 11;
     }
     return warned ? 4 : 0;
 }

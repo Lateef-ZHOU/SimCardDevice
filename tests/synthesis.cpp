@@ -9,11 +9,11 @@
 
 static void require(bool ok, const char *why) { if (!ok) qFatal("%s", why); }
 
-using SceneFrame = VerticalWindProfileUnit<SimCardRange>;
+using SceneFrame = WindProfileFrame<SimCardRange>;
 static std::shared_ptr<const SceneFrame> sceneFrame(RxTime at,
-    std::initializer_list<std::optional<LinAlg::Vec3>> values, double elevation = 90)
+    std::initializer_list<std::optional<LinAlg::Vec3>> values, double elevationDeg = 90)
 {
-    auto result = std::make_shared<SceneFrame>(at, elevation);
+    auto result = std::make_shared<SceneFrame>(at, std::sin(elevationDeg * std::numbers::pi / 180.0));
     if (values.size()) {
         result->fill(*(values.end() - 1));
         std::copy(values.begin(), values.end(), result->begin());
@@ -123,13 +123,13 @@ static void generatedFields()
     };
     const auto low = velocity(10,350);
     const auto uniform = source.field<SimCardRange>(at,now,7);
-    require(uniform->size() == 450 && uniform->heightStartM() == 0 && uniform->heightStepM() == 60
-        && uniform->at == at && uniform->elevationDeg == 90, "truth frame changed its grid or time");
+    require(uniform->size() == 450 && uniform->start() == 0 && uniform->step() == 60
+        && uniform->at == at && uniform->scale == 1.0, "truth frame changed its grid or time");
     for (const auto &v : *uniform) require(v && (*v-low).norm() < 1e-12,"uniform ENU conversion changed");
     source.setKind(1); source.setSpeedGain(5); source.setDirectionGain(30); source.setTop(3000);
     const auto shear = source.field<SimCardRange>(at,now,7);
     const auto high = velocity(25,440);
-    auto expected = std::make_shared<SceneFrame>(at,90);
+    auto expected = std::make_shared<SceneFrame>(at, 1.0);
     for (std::size_t i=0; i<shear->size(); ++i) {
         const double f = std::clamp(60.0 * i / 3000.0,0.0,1.0);
         (*expected)[i] = low*(1-f)+high*f;
