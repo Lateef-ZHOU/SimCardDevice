@@ -133,7 +133,7 @@ public:
 
     // 将时刻 now 的风场写入静态通道网格；90° 使规格距离直接作为真值高度。
     // 时域变化按 now − 上次改动算，seed 只供随机起伏。
-    template<DAQParams P>
+    template<auto P>
     [[nodiscard]] std::shared_ptr<const VerticalWindProfileUnit<P>> field(std::chrono::system_clock::time_point at, const Clock::time_point now, const unsigned seed) const
     {
         const double t = std::chrono::duration<double>(now - since_).count();
@@ -177,7 +177,7 @@ public:
         const double km = top_ / 1000.0;
         const auto high = velocity(s + speedGain_ * km, d + directionGain_ * km, vertical_);
         for (std::size_t i = 0; i < result->size(); ++i) {
-            const double fraction = std::clamp((P.rangeStartM + P.rangeStepM * i) / top_, 0.0, 1.0);
+            const double fraction = std::clamp(P.rangeAt(i) / top_, 0.0, 1.0);
             (*result)[i] = low * (1.0 - fraction) + high * fraction;
         }
         return result;

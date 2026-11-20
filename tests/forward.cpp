@@ -1,10 +1,10 @@
 #include "LidarForward.h"
 #include <cmath>
 #include <chrono>
-inline constexpr DAQParams Spec{
+inline constexpr DAQParams<UniformRangeMapping<0.0, 30.0, 3>> Spec{
     .wavelengthM = 1.55e-6, .zeroWindMHz = 80,
-    .rangeStartM = 0, .rangeStepM = 10, .frequencyStartMHz = 0, .frequencyStepMHz = 1,
-    .rangeGateCount = 3, .frequencyBinCount = 1,
+    .frequencyStartMHz = 0, .frequencyStepMHz = 1,
+    .frequencyBinCount = 1,
 };
 int main() {
     VerticalWindProfileUnit<Spec> hole(std::chrono::system_clock::now(), 90);
