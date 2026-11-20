@@ -61,7 +61,7 @@ using SimCardFrequency = LinearMapping<0.0, SimCardConfig::binMHz, SimCardConfig
 using SimCardWind = LinearMapping<(0.0 - SimCardConfig::geometry.col / 2.0) * SimCardMetersPerMHz,
     SimCardConfig::binMHz * SimCardMetersPerMHz, SimCardConfig::geometry.col>;
 using SimCardFrame = Grid2D<SimCardRange, SimCardFrequency>;
-using SimCardChannel = DAQChannel<SimCardRange, SimCardFrequency>;
+using SimCardChannel = DAQChannel<SimCardRange, SimCardFrequency, SimCardWind>;
 
 class SimCardCollector final : public TypedDAQCollector<SimCardChannel>
 {
