@@ -55,7 +55,7 @@ inline constexpr qsizetype frameBytes =
 } // namespace SimCardConfig
 
 // 单路 SIM 规格：与合成器同一组标定（频点 i 记作 i MHz，零多普勒在中心频点）。
-inline constexpr DAQParams<UniformRangeMapping<SimCardConfig::rangeStartM,
+inline constexpr DAQParams<UniformMapping<SimCardConfig::rangeStartM,
     SimCardConfig::gateSpacingM, SimCardConfig::geometry.row>> simCardParams{
     .wavelengthM = SimCardConfig::wavelengthM, .zeroWindMHz = SimCardConfig::geometry.col / 2.0,
     .frequencyStartMHz = 0.0, .frequencyStepMHz = SimCardConfig::binMHz,

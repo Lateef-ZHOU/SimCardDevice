@@ -1,7 +1,7 @@
 #include "LidarForward.h"
 #include <cmath>
 #include <chrono>
-inline constexpr DAQParams<UniformRangeMapping<0.0, 10.0, 3>> Spec{
+inline constexpr DAQParams<UniformMapping<0.0, 10.0, 3>> Spec{
     .wavelengthM = 1.55e-6, .zeroWindMHz = 80,
     .frequencyStartMHz = 0, .frequencyStepMHz = 1,
     .frequencyBinCount = 1,
