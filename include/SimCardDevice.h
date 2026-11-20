@@ -145,7 +145,7 @@ public:
             {"heightBins", rows()}, {"maxHeight", rows() * gateSpacing()},
             {"windowSeconds", SimCardConfig::truthWindowSec},
             {"columnSeconds", std::chrono::duration<double>(SimCardConfig::fieldTick).count()}};
-        const auto plotConfiguration = DAQChartSpecification::make<SimCardRange, SimCardDoppler>(
+        const auto plotConfiguration = DAQChartSpecification::make<SimCardRange, SimCardFrequency>(
             -static_cast<int>(SimCardConfig::geometry.wsAbsMax()),
             static_cast<int>(SimCardConfig::geometry.wsAbsMax()), SimCardConfig::maxCounts);
         return {{"truthConfiguration", truthConfiguration},
