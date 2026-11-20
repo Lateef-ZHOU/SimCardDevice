@@ -55,14 +55,13 @@ inline constexpr qsizetype frameBytes =
 } // namespace SimCardConfig
 
 // 单路 SIM 规格：与合成器同一组标定（频点 i 记作 i MHz，零多普勒在中心频点）。
-inline constexpr DAQParams<UniformMapping<SimCardConfig::rangeStartM,
-    SimCardConfig::gateSpacingM, SimCardConfig::geometry.row>> simCardParams{
-    .wavelengthM = SimCardConfig::wavelengthM, .zeroWindMHz = SimCardConfig::geometry.col / 2.0,
-    .frequencyStartMHz = 0.0, .frequencyStepMHz = SimCardConfig::binMHz,
-    .frequencyBinCount = SimCardConfig::geometry.col,
-};
+using SimCardRange = UniformMapping<SimCardConfig::rangeStartM, SimCardConfig::gateSpacingM, SimCardConfig::geometry.row>;
+using SimCardDoppler = DopplerMapping<UniformMapping<0.0, SimCardConfig::binMHz, SimCardConfig::geometry.col>,
+    SimCardConfig::wavelengthM, SimCardConfig::geometry.col / 2.0>;
+using SimCardFrame = Spectrum<SimCardRange, SimCardDoppler>;
+using SimCardChannel = DAQChannel<SimCardRange, SimCardDoppler>;
 
-class SimCardCollector final : public TypedDAQCollector<DAQChannel<simCardParams>>
+class SimCardCollector final : public TypedDAQCollector<SimCardChannel>
 {
 public:
     // 族模板层按已校验的请求参数直接构造完整实例；每次构造（含重试）获得新的请求身份。
@@ -92,10 +91,10 @@ private:
             return std::nullopt; // 不完整报文或已取消/重试的旧请求：不认
         frameTime_ = at;
         const auto frame = raw.subspan(SimCardWire::headerBytes);
-        auto values = std::make_unique<Spectrum<simCardParams>>();
+        auto values = std::make_unique<SimCardFrame>();
         for (std::size_t offset = 0; offset < frame.size(); offset += sizeof(quint16))
             (*values)[offset / sizeof(quint16)] = qFromUnaligned<quint16>(frame.data() + offset);
-        return Frame{DAQChannel<simCardParams>(std::move(values), "SIM")};
+        return Frame{SimCardChannel(std::move(values), "SIM")};
     }
     inline static std::atomic<quint64> nextRequestId_{0};
     const quint64 requestId_ = ++nextRequestId_; // 每次创建（含重试）获得不同的请求身份。

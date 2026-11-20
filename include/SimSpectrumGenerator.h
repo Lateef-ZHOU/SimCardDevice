@@ -28,7 +28,7 @@ struct SimSceneSettings
 };
 struct SimSceneStamp
 {
-    std::shared_ptr<const VerticalWindProfileUnit<simCardParams>> profile; // 原帧保活采样数组；时间不混用风场演化的单调钟。
+    std::shared_ptr<const VerticalWindProfileUnit<SimCardRange>> profile; // 原帧保活采样数组；时间不混用风场演化的单调钟。
     SimSceneSettings settings;
 };
 struct SimSamplingInput

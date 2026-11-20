@@ -9,7 +9,7 @@
 
 static void require(bool ok, const char *why) { if (!ok) qFatal("%s", why); }
 
-using SceneFrame = VerticalWindProfileUnit<simCardParams>;
+using SceneFrame = VerticalWindProfileUnit<SimCardRange>;
 static std::shared_ptr<const SceneFrame> sceneFrame(RxTime at,
     std::initializer_list<std::optional<LinAlg::Vec3>> values, double elevation = 90)
 {
@@ -122,12 +122,12 @@ static void generatedFields()
         return LinAlg::Vec3{-speed * std::sin(angle), -speed * std::cos(angle), 2};
     };
     const auto low = velocity(10,350);
-    const auto uniform = source.field<simCardParams>(at,now,7);
+    const auto uniform = source.field<SimCardRange>(at,now,7);
     require(uniform->size() == 450 && uniform->heightStartM() == 0 && uniform->heightStepM() == 60
         && uniform->at == at && uniform->elevationDeg == 90, "truth frame changed its grid or time");
     for (const auto &v : *uniform) require(v && (*v-low).norm() < 1e-12,"uniform ENU conversion changed");
     source.setKind(1); source.setSpeedGain(5); source.setDirectionGain(30); source.setTop(3000);
-    const auto shear = source.field<simCardParams>(at,now,7);
+    const auto shear = source.field<SimCardRange>(at,now,7);
     const auto high = velocity(25,440);
     auto expected = std::make_shared<SceneFrame>(at,90);
     for (std::size_t i=0; i<shear->size(); ++i) {
@@ -143,16 +143,16 @@ static void generatedFields()
         == LidarForward::synthesize(detector,0,*expected,WorldModel(20,30),referenceRng),
         "generated frame changed synthesis against the independent ENU grid");
     source.setTop(0);
-    const auto invalid = source.field<simCardParams>(at,now,7);
+    const auto invalid = source.field<SimCardRange>(at,now,7);
     require(std::none_of(invalid->begin(),invalid->end(),[](const auto &v){return v.has_value();}),
         "invalid shear top produced valid samples");
     source.setTop(3000);
     for(int temporal=1;temporal<=3;++temporal) {
         source.setTemporal(temporal);
         const auto time = WindFieldSource::Clock::now()+std::chrono::seconds(15);
-        const auto first = source.field<simCardParams>(at,time,17);
-        const auto repeated = source.field<simCardParams>(at,time,17);
-        const auto later = source.field<simCardParams>(at,time+std::chrono::seconds(10),17);
+        const auto first = source.field<SimCardRange>(at,time,17);
+        const auto repeated = source.field<SimCardRange>(at,time,17);
+        const auto later = source.field<SimCardRange>(at,time+std::chrono::seconds(10),17);
         for(std::size_t i=0;i<first->size();++i)
             require((*(*first)[i]-*(*repeated)[i]).norm2()==0,"temporal generation retained hidden random state");
         require((*first->front()-*later->front()).norm()>1e-6,"temporal generation stopped changing");

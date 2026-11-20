@@ -133,8 +133,8 @@ public:
 
     // 将时刻 now 的风场写入静态通道网格；90° 使规格距离直接作为真值高度。
     // 时域变化按 now − 上次改动算，seed 只供随机起伏。
-    template<auto P>
-    [[nodiscard]] std::shared_ptr<const VerticalWindProfileUnit<P>> field(std::chrono::system_clock::time_point at, const Clock::time_point now, const unsigned seed) const
+    template<class Range>
+    [[nodiscard]] std::shared_ptr<const VerticalWindProfileUnit<Range>> field(std::chrono::system_clock::time_point at, const Clock::time_point now, const unsigned seed) const
     {
         const double t = std::chrono::duration<double>(now - since_).count();
         double s = speed_;
@@ -163,7 +163,7 @@ public:
             break;
         }
         s = std::max(s, 0.0); // 风速为模，负值贴零，风向另行表达。
-        auto result = std::make_shared<VerticalWindProfileUnit<P>>(at, 90.0);
+        auto result = std::make_shared<VerticalWindProfileUnit<Range>>(at, 90.0);
         const auto velocity = [](double speed, double direction, double vertical) {
             const double rad = direction * std::numbers::pi / 180.0;
             return LinAlg::Vec3{-speed * std::sin(rad), -speed * std::cos(rad), vertical};
@@ -177,7 +177,7 @@ public:
         const double km = top_ / 1000.0;
         const auto high = velocity(s + speedGain_ * km, d + directionGain_ * km, vertical_);
         for (std::size_t i = 0; i < result->size(); ++i) {
-            const double fraction = std::clamp(P.rangeAt(i) / top_, 0.0, 1.0);
+            const double fraction = std::clamp(Range::at(i) / top_, 0.0, 1.0);
             (*result)[i] = low * (1.0 - fraction) + high * fraction;
         }
         return result;
