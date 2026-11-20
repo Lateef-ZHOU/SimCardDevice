@@ -21,7 +21,7 @@ namespace SimCardConfig
 {
 inline constexpr double wavelengthM = 1.55e-6; // 激光波长（m）；频点 i 记作 i MHz
 inline constexpr double binMHz = 1.0; // 频点间隔（MHz）
-inline constexpr double freq2WsSlope = RadialWindCalculation::metersPerSecondPerMHz(wavelengthM) * binMHz; // bin → m/s，合成器与收集器共用
+inline constexpr double freq2WsSlope = wavelengthM / 2.0 * 1e6 * binMHz; // bin → m/s，合成器与收集器共用
 struct Geometry
 {
     int row;
@@ -56,7 +56,7 @@ inline constexpr qsizetype frameBytes =
 
 // 单路 SIM 规格：与合成器同一组标定（频点 i 记作 i MHz，零多普勒在中心频点）。
 using SimCardRange = UniformMapping<SimCardConfig::rangeStartM, SimCardConfig::gateSpacingM, SimCardConfig::geometry.row>;
-inline constexpr double SimCardMetersPerMHz = RadialWindCalculation::metersPerSecondPerMHz(SimCardConfig::wavelengthM);
+inline constexpr double SimCardMetersPerMHz = SimCardConfig::wavelengthM / 2.0 * 1e6;
 using SimCardFrequency = UniformMapping<0.0, SimCardConfig::binMHz, SimCardConfig::geometry.col>;
 using SimCardWind = UniformMapping<(0.0 - SimCardConfig::geometry.col / 2.0) * SimCardMetersPerMHz,
     SimCardConfig::binMHz * SimCardMetersPerMHz, SimCardConfig::geometry.col>;
