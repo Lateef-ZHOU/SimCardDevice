@@ -56,7 +56,7 @@ public:
             if ((i && poses[i].first < poses[i - 1].first)
                 || !std::isfinite(poses[i].second.azimuth()) || !std::isfinite(poses[i].second.elevation())) return {};
         for (std::size_t i = 0; i < scenes.size(); ++i)
-            if (!scenes[i].profile || !WindProfile::hasValidGrid(*scenes[i].profile) || scenes[i].settings.framesPerSec <= 0
+            if (!scenes[i].profile || !LidarForward::hasValidGrid(*scenes[i].profile) || scenes[i].settings.framesPerSec <= 0
                 || (i && scenes[i].profile->at < scenes[i - 1].profile->at)) return {};
 
         const auto seed = scenes.back().settings.seed;

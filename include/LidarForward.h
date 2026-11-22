@@ -88,13 +88,38 @@ namespace LidarForward
         return {std::sin(h) * cv, std::cos(h) * cv, std::sin(v)};
     }
 
+    // 运行时缩放有限且非零即可；递增、递减及负缩放统一由单调映射的反查处理。
+    template<MonotonicMappingLike Range>
+    [[nodiscard]] bool hasValidGrid(const TimedArray1D<Range, std::optional<LinAlg::Vec3>> &frame) noexcept
+    {
+        return frame.scale != 0.0 && std::isfinite(frame.scale)
+            && std::isfinite(frame.start()) && std::isfinite(frame.position(frame.size() - 1));
+    }
+
+    // 按高度读取风场：先换算到距离轴坐标，再由映射反查分数下标并插值相邻风矢量。
+    template<MonotonicMappingLike Range>
+    [[nodiscard]] std::optional<LinAlg::Vec3> windAt(const TimedArray1D<Range, std::optional<LinAlg::Vec3>> &frame,
+                                                   const double heightM) noexcept
+    {
+        if (!hasValidGrid(frame) || !std::isfinite(heightM)) return std::nullopt;
+        const double index = Range::indexAt(heightM / frame.scale);
+        if (!std::isfinite(index)) return std::nullopt;
+        if (index <= 0.0 || frame.size() == 1) return frame.front();
+        if (index >= static_cast<double>(frame.size() - 1)) return frame.back();
+        const auto low = static_cast<std::size_t>(index);
+        if (index == static_cast<double>(low)) return frame[low];
+        const double fraction = index - static_cast<double>(low);
+        if (!frame[low] || !frame[low + 1]) return std::nullopt;
+        return *frame[low] * (1.0 - fraction) + *frame[low + 1] * fraction;
+    }
+
     // 第 k 门的真值径向风（m/s）。高度取 R·sin(el)，与风廓线的高度口径一致。
     [[nodiscard]] inline double radialWind(const auto &field, const WorldModel &beam, const double gateStartM,
                                            const double gateSpacingM, const int gate)
     {
         const LinAlg::Vec3 d = beamVector(beam);
         const double range = gateStartM + gate * gateSpacingM;
-        const auto wind = WindProfile::windAt(field, range * d.z());
+        const auto wind = windAt(field, range * d.z());
         return wind ? LinAlg::Vec3::dot(*wind, d) : std::numeric_limits<double>::quiet_NaN();
     }
 

@@ -84,7 +84,7 @@ int main(int argc, char **argv)
         app.processEvents();
         page.reset();
         if (lifetime) return 6;
-        if (!WindProfile::hasValidGrid(*truth[0]) || !WindProfile::windAt(*truth[0], truth[0]->start())) return 11;
+        if (!LidarForward::hasValidGrid(*truth[0]) || !LidarForward::windAt(*truth[0], truth[0]->start())) return 11;
     }
     return warned ? 4 : 0;
 }

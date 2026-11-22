@@ -87,7 +87,7 @@ static void fieldOwnershipAndSampling()
     require(!weak.expired() && input.scenes.front().profile->data() == data,
         "history replacement copied or released the sampling frame");
     const auto &field = *input.scenes.front().profile;
-    require(WindProfile::hasValidGrid(field) && WindProfile::windAt(field, 30)->x() == 4,
+    require(LidarForward::hasValidGrid(field) && LidarForward::windAt(field, 30)->x() == 4,
         "direct field interpolation changed");
     auto detector = input.scenes.front().settings.detector;
     detector.accumFrames = 10;

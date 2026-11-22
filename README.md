@@ -1,3 +1,9 @@
+## 2026-11-22：风场读取归仿真官邸（用户定）
+
+`hasValidGrid` 与 `windAt` 从 FamilyCore 迁入 `LidarForward`：运行时缩放校验、按高度反查分数下标及相邻风矢量插值都由仿真读取侧持有。`SimSpectrumGenerator` 与正向合成使用新入口，递增、递减和负缩放行为不变。
+
+验证：SimCard Release 构建通过，CTest 4/4；风廓线专项和 simonly 回归通过。
+
 ## 2026-11-17：构造链接收 QObject 父对象（用户定）
 
 SimCardHandle 构造显式接收 parent 并交入 Handle，LidarSimCardHandle 沿用继承构造，由 QThread/QObject 建立父子关系。原累积定时器和回调初始化保持，默认独立构造仍有效；采样、重试、取消及关闭链不变。验证见主程序维护操作，暂不推送。
