@@ -60,7 +60,7 @@ inline constexpr double SimCardMetersPerMHz = SimCardConfig::wavelengthM / 2.0 *
 using SimCardFrequency = LinearMapping<0.0, SimCardConfig::binMHz, SimCardConfig::geometry.col>;
 using SimCardWind = LinearMapping<(0.0 - SimCardConfig::geometry.col / 2.0) * SimCardMetersPerMHz,
     SimCardConfig::binMHz * SimCardMetersPerMHz, SimCardConfig::geometry.col>;
-using SimCardFrame = Grid2D<SimCardRange, SimCardFrequency>;
+using SimCardFrame = Grid2D<SimCardRange, SimCardFrequency, SimCardWind>;
 using SimCardChannel = DAQChannel<SimCardRange, SimCardFrequency, SimCardWind>;
 
 class SimCardCollector final : public TypedDAQCollector<SimCardChannel>
@@ -96,7 +96,7 @@ private:
         auto values = std::make_unique<SimCardFrame>();
         for (std::size_t offset = 0; offset < frame.size(); offset += sizeof(quint16))
             (*values)[offset / sizeof(quint16)] = qFromUnaligned<quint16>(frame.data() + offset);
-        return Frame{SimCardChannel(std::move(values), SimCardWind{}, "SIM")};
+        return Frame{SimCardChannel(std::move(values), "SIM")};
     }
     inline static std::atomic<quint64> nextRequestId_{0};
     const quint64 requestId_ = ++nextRequestId_; // 每次创建（含重试）获得不同的请求身份。
