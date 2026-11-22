@@ -8,7 +8,7 @@
 #include <QtEndian>
 
 #include "DAQFamily/DAQCollector.h"         // DAQCollector / RxTime
-#include "DAQFamily/RadialWind.h"
+#include "DAQFamily/DAQFrames.h"
 #include <SimCardProtocol.h>     // 命令协议 SimCardWire（收集器编码，句柄解码）
 
 // ============================================================

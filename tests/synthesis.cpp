@@ -1,5 +1,5 @@
 #include "SimSpectrumGenerator.h"
-#include "DAQFamily/WindProfile.h"
+#include "DAQFamily/DAQFrames.h"
 #include "WindFieldSource.h"
 #include <algorithm>
 #include <initializer_list>

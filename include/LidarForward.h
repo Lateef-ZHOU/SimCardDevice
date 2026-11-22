@@ -9,7 +9,7 @@
 #include <vector>
 
 #include "GMBFamily/GimbalModel.h" // WorldModel（光束的世界朝向）
-#include "DAQFamily/WindProfile.h" // 等高间隔 ENU 风场
+#include "DAQFamily/DAQFrames.h" // 等高间隔 ENU 风场
 
 // ============================================================
 // LidarForward —— 虚拟探测器的正向模型：风场 + 光束朝向 → 一帧功率谱

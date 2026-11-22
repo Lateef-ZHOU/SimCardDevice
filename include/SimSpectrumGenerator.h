@@ -15,7 +15,7 @@
 #include <SimCardProtocol.h>
 #include "GMBFamily/GimbalModel.h"
 #include "LidarForward.h"
-#include "DAQFamily/WindProfile.h"
+#include "DAQFamily/DAQFrames.h"
 #include "SimCardRunSide.h"
 #include <memory>
 
