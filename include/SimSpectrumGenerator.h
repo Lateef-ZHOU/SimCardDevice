@@ -1,5 +1,6 @@
 #pragma once
 #include "RunBase.h"
+#include "ChartTypes.h"
 #include <algorithm>
 #include <chrono>
 #include <cmath>

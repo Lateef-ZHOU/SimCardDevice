@@ -3,6 +3,7 @@
 #include <string>
 #include <format>
 #include "WindBarbItem.h"
+#include "ChartTypes.h"
 #include "SurfaceItem.h"
 #include "Wind2DItem.h"
 #include <QDateTime>
