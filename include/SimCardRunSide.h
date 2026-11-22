@@ -8,6 +8,7 @@
 #include <QtEndian>
 
 #include "DAQFamily/DAQCollector.h"         // DAQCollector / RxTime
+#include "DAQFamily/RadialWind.h"
 #include <SimCardProtocol.h>     // 命令协议 SimCardWire（收集器编码，句柄解码）
 
 // ============================================================
@@ -61,14 +62,34 @@ using SimCardFrequency = LinearMapping<0.0, SimCardConfig::binMHz, SimCardConfig
 using SimCardWind = LinearMapping<(0.0 - SimCardConfig::geometry.col / 2.0) * SimCardMetersPerMHz,
     SimCardConfig::binMHz * SimCardMetersPerMHz, SimCardConfig::geometry.col>;
 using SimCardFrame = Grid2D<SimCardRange, SimCardFrequency, SimCardWind>;
-using SimCardChannel = DAQChannel<SimCardRange, SimCardFrequency, SimCardWind>;
 
-class SimCardCollector final : public TypedDAQCollector<SimCardChannel>
+struct SimCardChannel
+{
+    using RangeType = SimCardRange;
+    const char *name;
+    std::shared_ptr<const SimCardFrame> spectrum;
+    std::shared_ptr<const SimCardFrame> denoised;
+    [[nodiscard]] const std::shared_ptr<const SimCardFrame> &displaySpectrum() const noexcept { return spectrum; }
+    std::shared_ptr<const Array1D<SimCardRange>> radialWind;
+    std::shared_ptr<const Array1D<SimCardRange>> cnr;
+};
+
+[[nodiscard]] inline SimCardChannel makeSimCardChannel(std::unique_ptr<SimCardFrame> values, const char *name)
+{
+    auto radial = RadialWindCalculation::Calc(*values);
+    return {name, std::move(values), nullptr, std::move(radial.ws), std::move(radial.cnr)};
+}
+
+class SimCardCollector final : public DAQCollector
 {
 public:
-    // 族模板层按已校验的请求参数直接构造完整实例；每次构造（含重试）获得新的请求身份。
+    using Frame = std::tuple<SimCardChannel>;
+    [[nodiscard]] const Frame &channels() const noexcept { return *frame_; }
+    [[nodiscard]] bool settled() const override { return frame_.has_value(); }
+
+    // 族基按已校验的请求参数直接构造完整实例；每次构造（含重试）获得新的请求身份。
     explicit SimCardCollector(const DAQParameters &parameters)
-        : TypedDAQCollector(parameters) {}
+        : DAQCollector(parameters) {}
     [[nodiscard]] std::vector<std::vector<unsigned char>> buildStart() const override
     {
         const auto command = SimCardWire::encode(SimCardWire::Command{SimCardWire::Command::Accumulate, parameters.accumSec, requestId_});
@@ -83,10 +104,12 @@ public:
     [[nodiscard]] int timeoutMs() const override { return parameters.accumSec * 1000 + 2000; }
 
 private:
+    std::optional<Frame> frame_;
+    void onFeed(const Feed &item, const RxTime at) override { frame_ = assemble(item, at); }
 
     // 一包即一整帧：校验后去掉报头直接解析，无需攒缓冲。
     // 单路 SIM：与合成器同一组标定（频点 i 记作 i MHz、系数 freq2WsSlope，零多普勒在中心频点）。
-    std::optional<Frame> assemble(std::span<const unsigned char> raw, RxTime at) override
+    std::optional<Frame> assemble(std::span<const unsigned char> raw, RxTime at)
     {
         if (raw.size() != static_cast<std::size_t>(SimCardWire::headerBytes + SimCardConfig::frameBytes)
             || qFromUnaligned<quint64>(raw.data()) != requestId_)
@@ -96,7 +119,7 @@ private:
         auto values = std::make_unique<SimCardFrame>();
         for (std::size_t offset = 0; offset < frame.size(); offset += sizeof(quint16))
             (*values)[offset / sizeof(quint16)] = qFromUnaligned<quint16>(frame.data() + offset);
-        return Frame{SimCardChannel(std::move(values), "SIM")};
+        return Frame{makeSimCardChannel(std::move(values), "SIM")};
     }
     inline static std::atomic<quint64> nextRequestId_{0};
     const quint64 requestId_ = ++nextRequestId_; // 每次创建（含重试）获得不同的请求身份。
