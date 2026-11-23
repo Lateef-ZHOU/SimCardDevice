@@ -114,8 +114,9 @@ static void windowsAndState()
     require(!handle.isOpen() && frames == 0, "missing capture created a working connection");
     require(!handle.send(sendBytes(command(Command::Stop, 1))), "offline send accepted");
     RxTime capturedBegin{}, capturedEnd{};
+    int sourceA = 0, sourceB = 0;
     SimCardParams<Generator::Input> params;
-    params.sourceKey = "source-A";
+    params.sourceKey = &sourceA;
     params.capture = [&](RxTime begin, RxTime end) -> std::optional<Input> {
         require(QThread::currentThread() == owner, "capture ran on worker");
         ++queries; capturedBegin = begin; capturedEnd = end;
@@ -157,7 +158,7 @@ static void windowsAndState()
     const int beforeLogs = logs;
     require(handle.send(sendBytes(command(Command::Accumulate, 14))) && until([&] { return queries == 3; }), "missing input not queried");
     require(frames == 2 && logs == beforeLogs, "missing input not silent");
-    params.sourceKey = "source-B";
+    params.sourceKey = &sourceB;
     params.capture = [&](RxTime, RxTime) -> std::optional<Input> { ++queries; Input input; input.empty = queries == 4; return input; };
     require(handle.open(params) && until([&] { return handle.isOpen(); }), "changed source failed to reconnect");
     require(handle.send(sendBytes(command(Command::Accumulate, 15))) && until([&] { return queries == 4; }), "empty result capture");
@@ -184,7 +185,7 @@ static void shutdown()
         deliveredId = read<quint64>(frame); delivered = true;
     });
     SimCardParams<Generator::Input> params;
-    params.sourceKey = "blocking";
+    params.sourceKey = &params;
     params.capture = [&](RxTime, RxTime) -> std::optional<Input> {
         ++queries; Input input; input.entered = &entered; input.release = &release; return input;
     };

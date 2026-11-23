@@ -33,9 +33,18 @@ ModulePage {
         return page && page.family === root.gimbal ? page.worldHistory(begin, end) : undefined
     }
 
-    Component.onCompleted: {
-        internals.device.addGimbal(root.gimbal)
+    function watchGimbal(gimbal): void {
+        if (!gimbal) return
+        internals.device.addGimbal(gimbal)
+        gimbal.connectionChanged.connect(function(phase) {
+            if (phase === ResourcePhase.Acquired)
+                internals.device.addGimbal(gimbal)
+            else if (phase === ResourcePhase.AboutToRelease || phase === ResourcePhase.Released)
+                internals.device.removeGimbal(gimbal)
+        })
     }
+
+    Component.onCompleted: watchGimbal(root.gimbal)
 
     function open(): bool { return internals.device.open() }
     signal configurationChanged()

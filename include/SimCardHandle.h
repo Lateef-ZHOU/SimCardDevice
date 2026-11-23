@@ -10,7 +10,6 @@
 #include <QEventLoop>
 #include <QMetaObject>
 #include <QObject>
-#include <QString>
 #include <QTimer>
 #include "HandleBase.h"
 #include "SimCardProtocol.h"
@@ -27,7 +26,7 @@ concept SimCardGenerator = std::default_initializable<G> && requires { typename 
 template <typename Input>
 struct SimCardParams
 {
-    QString sourceKey;
+    const void *sourceKey = nullptr; // 仅用于比较连接身份，不参与风场合成。
     // 所属线程同步调用，返回自持快照；nullopt 表示缺数据，不安排后台工作。
     std::function<std::optional<Input>(RxTime begin, RxTime end)> capture;
     [[nodiscard]] bool operator==(const SimCardParams &o) const { return sourceKey == o.sourceKey; }

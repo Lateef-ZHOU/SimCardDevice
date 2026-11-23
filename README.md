@@ -1,3 +1,9 @@
+## 2026-11-23：连接身份改用对象地址并交由 QML 管理云台（用户定）
+
+`SimCardParams::sourceKey` 改为 `const void*`，仅用于比较连接身份，不再依赖 `objectName`。`SimCardDevice` 删除 `objectOf` 和 C++ `destroyed` 注销链，新增 `removeGimbal`；两个 QML 页面按连接阶段在 `Acquired` 注册、`AboutToRelease/Released` 注销云台。候选云台列表和选中项行为不变。
+
+验证：SimCardDevice CTest 4/4；主程序 CTest 8/8；设备生命周期 8/8；simonly CTest 11/11。
+
 ## 2026-11-22：风场读取归仿真官邸（用户定）
 
 `hasValidGrid` 与 `windAt` 从 FamilyCore 迁入 `LidarForward`：运行时缩放校验、按高度反查分数下标及相邻风矢量插值都由仿真读取侧持有。`SimSpectrumGenerator` 与正向合成使用新入口，递增、递减和负缩放行为不变。

@@ -115,7 +115,7 @@ public:
         : DAQDevice("采集·仿真", "450×200", parent)
     {
         setObjectName(QStringLiteral("SimCard")); // ASCII 标识：落盘会话目录名用
-        for (GMBFamily &gimbal : mounts) addGimbal(&objectOf(gimbal));
+        for (GMBFamily &gimbal : mounts) addGimbal(dynamic_cast<QObject *>(&gimbal));
         tick_.setInterval(SimCardConfig::fieldTick);
         connect(&tick_, &QTimer::timeout, this, &SimCardDevice::onTick);
         onTick(); // 出生先出业务快照；页面初建经 publishTruth 取得同一拍的真值列
@@ -161,17 +161,23 @@ public:
         if (!gimbal || std::ranges::any_of(mounts_, [&](const auto &m) { return &m.get() == gimbal; })) return;
         mounts_.emplace_back(*gimbal);
         if (object->objectName() == QStringLiteral("SimGimbal")) mount_ = static_cast<int>(mounts_.size()) - 1;
-        // destroyed 时云台族基子对象已析构，回调只比较指针；采样链已在 close 中撤下。
-        connect(object, &QObject::destroyed, this, [this, gimbal] {
-            const auto *selected = mounts_.empty() ? nullptr : &mounts_[mount_].get();
-            if (selected == gimbal) close();
-            std::erase_if(mounts_, [&](const auto &m) { return &m.get() == gimbal; });
-            mount_ = 0;
-            for (int i = 0; i < static_cast<int>(mounts_.size()); ++i)
-                if (&mounts_[i].get() == selected) mount_ = i;
-            Q_EMIT mountOptionsChanged();
-            Q_EMIT mountChanged();
-        });
+        Q_EMIT mountOptionsChanged();
+        Q_EMIT mountChanged();
+    }
+
+    // QML 在 AboutToRelease/Released 阶段调用；先停当前采样，再撤销借用。
+    Q_INVOKABLE void removeGimbal(QObject *object)
+    {
+        auto *gimbal = dynamic_cast<GMBFamily *>(object);
+        if (!gimbal) return;
+        const auto it = std::ranges::find_if(mounts_, [&](const auto &m) { return &m.get() == gimbal; });
+        if (it == mounts_.end()) return;
+        const auto *selected = &mounts_[mount_].get();
+        if (selected == gimbal) close();
+        mounts_.erase(it);
+        mount_ = 0;
+        for (int i = 0; i < static_cast<int>(mounts_.size()); ++i)
+            if (&mounts_[i].get() == selected) mount_ = i;
         Q_EMIT mountOptionsChanged();
         Q_EMIT mountChanged();
     }
@@ -262,7 +268,7 @@ public Q_SLOTS:
         }
         GMBFamily &g = mounts_[mount_].get();
         SimCardParams<SimSpectrumGenerator::Input> p;
-        p.sourceKey = objectOf(g).objectName();
+        p.sourceKey = &g;
         p.capture = [this, &g](const RxTime begin, const RxTime end) -> std::optional<SimSamplingInput> {
             if (end <= begin) return std::nullopt;
             SimSamplingInput input{readAngles(g, begin, end), {}};
@@ -363,7 +369,7 @@ private:
     [[nodiscard]] WorldPoseHistoryPtr readAngles(GMBFamily &g, const RxTime begin, const RxTime end) const
     {
         Q_ASSERT(QThread::currentThread() == thread());
-        QObject *const page = objectOf(g).parent();
+        QObject *const page = dynamic_cast<QObject &>(g).parent();
         if (!parent() || !page || !g.device().isOpen()) return {};
         QVariant result;
         if (!QMetaObject::invokeMethod(parent(), "worldHistory", Qt::DirectConnection,
@@ -373,9 +379,6 @@ private:
                                       Q_ARG(QVariant, QVariant::fromValue(end)))) return {};
         return result.value<WorldPoseHistoryPtr>();
     }
-
-    // 云台族基是纯 C++ 旁支；每台云台的唯一 QObject 来自其 Handle，同一对象内交叉转换必然成功。
-    [[nodiscard]] static QObject &objectOf(GMBFamily &gimbal) { return dynamic_cast<QObject &>(gimbal); }
 
     // ── 可架的云台与选中项 ──
     Mounts mounts_;

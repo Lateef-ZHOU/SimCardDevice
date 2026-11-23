@@ -36,8 +36,19 @@ ModulePage {
         return gimbal && root.gimbals.includes(gimbal.family) ? gimbal.worldHistory(begin, end) : undefined
     }
 
+    function watchGimbal(gimbal): void {
+        if (!gimbal) return
+        internals.device.addGimbal(gimbal)
+        gimbal.connectionChanged.connect(function(phase) {
+            if (phase === ResourcePhase.Acquired)
+                internals.device.addGimbal(gimbal)
+            else if (phase === ResourcePhase.AboutToRelease || phase === ResourcePhase.Released)
+                internals.device.removeGimbal(gimbal)
+        })
+    }
+
     Component.onCompleted: {
-        for (const gimbal of gimbals) internals.device.addGimbal(gimbal)
+        for (const gimbal of gimbals) watchGimbal(gimbal)
     }
 
     QtObject {
