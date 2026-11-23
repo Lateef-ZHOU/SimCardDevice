@@ -12,6 +12,7 @@
 #include "DAQFamily/AcqSaver.h"
 #include "DAQFamily/DAQFrames.h"
 #include "WallClockHistory.h"
+#include <boost/circular_buffer.hpp>
 #include <algorithm>
 #include <chrono>
 #include <functional>
@@ -35,7 +36,7 @@
 #include "LidarSimCardHandle.h"    // 连接机制：钟 + 采样器
 
 // Qt 只登记具体结果元组；各项仍指向算法生成的原帧。
-using SimCardProfiles = DAQDevice<LidarSimCardHandle, SimCardCollector>::Profiles;
+using SimCardProfiles = std::tuple<std::shared_ptr<const WindProfileFrame<SimCardRange>>>;
 using SimCardChannels = DAQDevice<LidarSimCardHandle, SimCardCollector>::Channels;
 struct SimCardChannelsQml {
     Q_GADGET
@@ -245,7 +246,7 @@ Q_SIGNALS:
     // 族信号按通道下标；本卡只有 0 = SIM。
     void lockChanged(HandleCore::ResourcePhase phase) override;
     void channelsReady(const SimCardChannels &channels) override;
-    void profilesReady(const SimCardProfiles &profiles) override;
+    void profilesReady(const SimCardProfiles &profiles);
     void mountChanged();
     void mountOptionsChanged();
     void sceneChanged();
@@ -289,6 +290,22 @@ public Q_SLOTS:
     void cancelTest() noexcept { DAQDevice::cancelTest(); }
 
 private:
+    void onConsume(const std::shared_ptr<const SimCardCollector> &frame) override
+    {
+        Q_EMIT this->channelsReady(std::make_shared<const SimCardCollector::Frame>(frame->channels()));
+        AcqSaver::saveFrame(frame, this->objectName());
+        beams_.push_back(frame);
+        if (!frame->parameters.sync || !beams_.full()) return;
+        std::array<WindProfile::Input<SimCardRange>, WindProfile::kBeams> inputs;
+        for (std::size_t beam = 0; beam < inputs.size(); ++beam)
+            inputs[beam] = {beams_[beam]->parameters.pose, std::get<0>(beams_[beam]->channels()).radialWind};
+        SimCardProfiles profiles{WindProfile::Calc<SimCardRange>(inputs, frame->frameTime())};
+        Q_EMIT this->profilesReady(profiles);
+        AcqSaver::saveWindProfiles(frame, std::move(profiles));
+    }
+
+    boost::circular_buffer<std::shared_ptr<const SimCardCollector>> beams_{WindProfile::kBeams};
+
     void PreDestruction() noexcept final
     {
         static_assert(FinalDevice<SimCardDevice, decltype(&SimCardDevice::PreDestruction)>);
