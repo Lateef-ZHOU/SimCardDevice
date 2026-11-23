@@ -1,3 +1,9 @@
+## 2026-11-23：族基虚 device 与静态实现（用户定）
+
+`SimCardDevice` 的挂载候选名称、日志和连接状态恢复经 `FamilyBase::device()` 访问 `DeviceBase`，不再使用代理函数；`FamilyDevice` 以 `final` 覆写 `device()` 并直接返回 `*this`。
+
+验证：SimCardDevice CTest 4/4；主程序 CTest 8/8；设备生命周期 8/8；simonly CTest 11/11。
+
 ## 2026-11-23：连接身份改用对象地址并交由 QML 管理云台（用户定）
 
 `SimCardParams::sourceKey` 改为 `const void*`，仅用于比较连接身份，不再依赖 `objectName`。`SimCardDevice` 删除 `objectOf` 和 C++ `destroyed` 注销链，新增 `removeGimbal`；两个 QML 页面按连接阶段在 `Acquired` 注册、`AboutToRelease/Released` 注销云台。候选云台列表和选中项行为不变。

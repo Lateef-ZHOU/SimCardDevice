@@ -188,7 +188,8 @@ public:
         QVariantList options;
         for (const auto &m : mounts_)
         {
-            options << QVariantMap{{"name", QString::fromStdString(m.get().deviceDisplayName())}, {"subtitle", QString::fromStdString(m.get().deviceSubtitle())}};
+            const auto &device = m.get().device();
+            options << QVariantMap{{"name", QString::fromStdString(device.displayName)}, {"subtitle", QString::fromStdString(device.subtitle)}};
         }
         return options;
     }
@@ -207,7 +208,7 @@ public:
         if (this->isOpen())
             open();
         else
-            Q_EMIT this->logMessage(std::format("架在：{} · {}（连接时生效）", mounts_[i].get().deviceDisplayName(), mounts_[i].get().deviceSubtitle()));
+            Q_EMIT this->logMessage(std::format("架在：{} · {}（连接时生效）", mounts_[i].get().device().displayName, mounts_[i].get().device().subtitle));
         Q_EMIT mountChanged();
     }
     [[nodiscard]] WindFieldSource *fieldSource() { return &field_; }
@@ -281,7 +282,7 @@ public Q_SLOTS:
         };
         const bool accepted = LidarSimCardHandle::open(p); // 本槽按名遮住 Handle::open
         if (accepted)
-            Q_EMIT this->logMessage(std::format("架在：{} · {}", g.deviceDisplayName(), g.deviceSubtitle()));
+            Q_EMIT this->logMessage(std::format("架在：{} · {}", g.device().displayName, g.device().subtitle));
         else
             Q_EMIT this->logMessage("虚拟采集卡已在运行"); // 已连接时不改当前请求。
         return accepted;
@@ -369,7 +370,7 @@ private:
     {
         Q_ASSERT(QThread::currentThread() == thread());
         QObject *const page = dynamic_cast<QObject &>(g).parent();
-        if (!parent() || !page || !g.deviceIsOpen()) return {};
+        if (!parent() || !page || !g.device().isOpen()) return {};
         QVariant result;
         if (!QMetaObject::invokeMethod(parent(), "worldHistory", Qt::DirectConnection,
                                       Q_RETURN_ARG(QVariant, result),
