@@ -284,7 +284,7 @@ public Q_SLOTS:
     void close() { LidarSimCardHandle::close(); }
     void startTest(const int accumSec, const bool save, const QUrl &folder)
     {
-        DAQDevice::startTest(accumSec, save, folder, AcqSaver::sessionDir(
+        DAQDevice::startTest(accumSec, save, QDir(folder.toLocalFile()).filesystemPath(), AcqSaver::sessionDir(
             QDateTime::currentDateTime(), this->objectName() + QStringLiteral("Test")));
     }
     void cancelTest() noexcept { DAQDevice::cancelTest(); }
