@@ -1,4 +1,5 @@
 #pragma once
+#include <QDir>
 #include <filesystem>
 #include <string>
 #include <format>
@@ -291,7 +292,7 @@ public Q_SLOTS:
     void startTest(const int accumSec, const bool save, const QUrl &folder)
     {
         DAQDevice::startTest(accumSec, save, QDir(folder.toLocalFile()).filesystemPath(), AcqSaver::sessionDir(
-            QDateTime::currentDateTime(), this->objectName() + QStringLiteral("Test")));
+            QDateTime::currentDateTime(), this->objectName().toStdString() + "Test"));
     }
     void cancelTest() noexcept { DAQDevice::cancelTest(); }
 
@@ -299,7 +300,7 @@ private:
     void onConsume(const std::shared_ptr<const SimCardCollector> &frame) override
     {
         Q_EMIT this->channelsReady(std::make_shared<const SimCardCollector::Frame>(frame->channels()));
-        AcqSaver::saveFrame(frame, this->objectName());
+        AcqSaver::saveFrame(frame, this->objectName().toStdString());
         beams_.push_back(frame);
         if (!frame->parameters.sync || !beams_.full()) return;
         std::array<WindProfile::Input<SimCardRange>, WindProfile::kBeams> inputs;
