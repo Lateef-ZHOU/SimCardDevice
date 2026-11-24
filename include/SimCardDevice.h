@@ -37,7 +37,7 @@
 
 // Qt 只登记具体结果元组；各项仍指向算法生成的原帧。
 using SimCardProfiles = std::tuple<std::shared_ptr<const WindProfileFrame<SimCardRange>>>;
-using SimCardChannels = DAQDevice<LidarSimCardHandle, SimCardCollector>::Channels;
+using SimCardChannels = std::shared_ptr<const SimCardCollector::Frame>;
 struct SimCardChannelsQml {
     Q_GADGET
     QML_FOREIGN(SimCardChannels)
@@ -249,9 +249,9 @@ public:
 
 Q_SIGNALS:
     void truthReady(SimTruthFrame profile);
-    // 族信号按通道下标；本卡只有 0 = SIM。
+    // 结果元组按通道下标排列；本卡只有 0 = SIM。
     void lockChanged(HandleCore::ResourcePhase phase) override;
-    void channelsReady(const SimCardChannels &channels) override;
+    void channelsReady(const SimCardChannels &channels);
     void profilesReady(const SimCardProfiles &profiles);
     void mountChanged();
     void mountOptionsChanged();
