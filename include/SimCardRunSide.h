@@ -7,6 +7,7 @@
 #include <span>
 #include <QtEndian>
 
+#include "DAQFamily/AcqSaver.h"
 #include "DAQFamily/DAQCollector.h"         // DAQCollector / RxTime
 #include "DAQFamily/DAQFrames.h"
 #include <SimCardProtocol.h>     // 命令协议 SimCardWire（收集器编码，句柄解码）
@@ -63,21 +64,12 @@ using SimCardWind = LinearMapping<(0.0 - SimCardConfig::geometry.col / 2.0) * Si
     SimCardConfig::binMHz * SimCardMetersPerMHz, SimCardConfig::geometry.col>;
 using SimCardFrame = Grid2D<SimCardRange, SimCardFrequency, SimCardWind>;
 
-struct SimCardChannel
-{
-    using RangeType = SimCardRange;
-    const char *name;
-    std::shared_ptr<const SimCardFrame> spectrum;
-    std::shared_ptr<const SimCardFrame> denoised;
-    [[nodiscard]] const std::shared_ptr<const SimCardFrame> &displaySpectrum() const noexcept { return spectrum; }
-    std::shared_ptr<const Array1D<SimCardRange>> radialWind;
-    std::shared_ptr<const Array1D<SimCardRange>> cnr;
-};
+using SimCardChannel = AcqSaver::WindChannel<SimCardRange, SimCardFrequency, SimCardWind>;
 
 [[nodiscard]] inline SimCardChannel makeSimCardChannel(std::unique_ptr<SimCardFrame> values, const char *name)
 {
     auto radial = RadialWindCalculation::Calc(*values);
-    return {name, std::move(values), nullptr, std::move(radial.ws), std::move(radial.cnr)};
+    return {name ? name : "", std::move(values), std::move(radial.ws), std::move(radial.cnr)};
 }
 
 class SimCardCollector final : public DAQCollector

@@ -36,7 +36,7 @@
 #include "LidarSimCardHandle.h"    // 连接机制：钟 + 采样器
 
 // Qt 只登记具体结果元组；各项仍指向算法生成的原帧。
-using SimCardProfiles = std::tuple<std::shared_ptr<const WindProfileFrame<SimCardRange>>>;
+using SimCardProfiles = std::tuple<AcqSaver::ProfileChannel<SimCardRange>>;
 using SimCardChannels = std::shared_ptr<const SimCardCollector::Frame>;
 struct SimCardChannelsQml {
     Q_GADGET
@@ -305,7 +305,8 @@ private:
         std::array<WindProfile::Input<SimCardRange>, WindProfile::kBeams> inputs;
         for (std::size_t beam = 0; beam < inputs.size(); ++beam)
             inputs[beam] = {beams_[beam]->parameters.pose, std::get<0>(beams_[beam]->channels()).radialWind};
-        SimCardProfiles profiles{WindProfile::Calc<SimCardRange>(inputs, frame->frameTime())};
+        SimCardProfiles profiles{AcqSaver::ProfileChannel<SimCardRange>{std::get<0>(frame->channels()).name,
+            WindProfile::Calc<SimCardRange>(inputs, frame->frameTime())}};
         Q_EMIT this->profilesReady(profiles);
         AcqSaver::saveWindProfiles(frame, std::move(profiles));
     }
@@ -402,7 +403,7 @@ class SimCardWindBarb
 #ifdef Q_MOC_RUN
     : public WindBarbChart
 #else
-    : public WindBarbItem<typename std::tuple_element_t<0, SimCardProfiles>::element_type>
+    : public WindBarbItem<WindProfileFrame<SimCardRange>>
 #endif
 {
     Q_OBJECT
@@ -410,7 +411,7 @@ class SimCardWindBarb
 public:
     explicit SimCardWindBarb(QQuickItem *parent = nullptr) : WindBarbItem(parent) {}
     Q_INVOKABLE void appendProfiles(const SimCardProfiles &profiles)
-    { appendColumn(std::get<0>(profiles)); }
+    { appendColumn(std::get<0>(profiles).profile); }
 };
 
 class SimTruthWindBarb
@@ -437,7 +438,7 @@ public:
     Q_INVOKABLE bool setData(const SimCardChannels &channels, double low, double high)
     {
         if (!channels) return false;
-        return setSpectrum(std::get<0>(*channels).displaySpectrum(), low, high);
+        return setSpectrum(std::get<0>(*channels).spectrum, low, high);
     }
 };
 
