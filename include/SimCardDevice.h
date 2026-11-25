@@ -36,7 +36,7 @@
 #include "LidarSimCardHandle.h"    // 连接机制：钟 + 采样器
 
 // Qt 只登记具体结果元组；各项仍指向算法生成的原帧。
-using SimCardProfiles = std::tuple<AcqSaver::ProfileChannel::Data<SimCardRange>>;
+using SimCardProfiles = std::tuple<AcqSaver::ProfileChannel<SimCardRange>>;
 using SimCardChannels = std::shared_ptr<const SimCardCollector::Frame>;
 struct SimCardChannelsQml {
     Q_GADGET
@@ -300,16 +300,16 @@ private:
     {
         Q_EMIT this->channelsReady(std::make_shared<const SimCardCollector::Frame>(frame->channels()));
         const auto card = this->objectName().toStdString();
-        AcqSaver::saveWind(AcqSaver::channelArray(frame->channels()), frame->frameTime(), card, frame->parameters);
+        AcqSaver::saveWind(frame->channels(), frame->frameTime(), card, frame->parameters);
         beams_.push_back(frame);
         if (!frame->parameters.sync || !beams_.full()) return;
         std::array<WindProfile::Input<SimCardRange>, WindProfile::kBeams> inputs;
         for (std::size_t beam = 0; beam < inputs.size(); ++beam)
             inputs[beam] = {beams_[beam]->parameters.pose, std::get<0>(beams_[beam]->channels()).radialWind};
-        SimCardProfiles profiles{AcqSaver::ProfileChannel::Data<SimCardRange>{std::get<0>(frame->channels()).name,
+        SimCardProfiles profiles{AcqSaver::ProfileChannel<SimCardRange>{std::get<0>(frame->channels()).name,
             WindProfile::Calc<SimCardRange>(inputs, frame->frameTime())}};
         Q_EMIT this->profilesReady(profiles);
-        AcqSaver::saveProfile(AcqSaver::channelArray(profiles), frame->frameTime(), card, frame->parameters);
+        AcqSaver::saveProfile(profiles, frame->frameTime(), card, frame->parameters);
     }
 
     boost::circular_buffer<std::shared_ptr<const SimCardCollector>> beams_{WindProfile::kBeams};
