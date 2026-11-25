@@ -64,7 +64,7 @@ using SimCardWind = LinearMapping<(0.0 - SimCardConfig::geometry.col / 2.0) * Si
     SimCardConfig::binMHz * SimCardMetersPerMHz, SimCardConfig::geometry.col>;
 using SimCardFrame = Grid2D<SimCardRange, SimCardFrequency, SimCardWind>;
 
-using SimCardChannel = AcqSaver::WindChannel<SimCardRange, SimCardFrequency, SimCardWind>;
+using SimCardChannel = AcqSaver::WindChannel::Data<SimCardRange, SimCardFrequency, SimCardWind>;
 
 [[nodiscard]] inline SimCardChannel makeSimCardChannel(std::unique_ptr<SimCardFrame> values, const char *name)
 {
