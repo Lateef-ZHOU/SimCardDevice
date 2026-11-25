@@ -300,7 +300,7 @@ private:
     {
         Q_EMIT this->channelsReady(std::make_shared<const SimCardCollector::Frame>(frame->channels()));
         const auto card = this->objectName().toStdString();
-        AcqSaver::saveWind(frame->channels(), frame->frameTime(), card, frame->parameters);
+        AcqSaver::saveWind(frame->frameTime(), card, frame->parameters, std::get<0>(frame->channels()));
         beams_.push_back(frame);
         if (!frame->parameters.sync || !beams_.full()) return;
         std::array<WindProfile::Input<SimCardRange>, WindProfile::kBeams> inputs;
@@ -309,7 +309,7 @@ private:
         SimCardProfiles profiles{AcqSaver::ProfileChannel<SimCardRange>{std::get<0>(frame->channels()).name,
             WindProfile::Calc<SimCardRange>(inputs, frame->frameTime())}};
         Q_EMIT this->profilesReady(profiles);
-        AcqSaver::saveProfile(profiles, frame->frameTime(), card, frame->parameters);
+        AcqSaver::saveProfile(frame->frameTime(), card, frame->parameters, std::get<0>(profiles));
     }
 
     boost::circular_buffer<std::shared_ptr<const SimCardCollector>> beams_{WindProfile::kBeams};
