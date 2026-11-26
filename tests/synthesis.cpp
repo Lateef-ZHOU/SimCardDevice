@@ -79,11 +79,12 @@ static void fieldOwnershipAndSampling()
     std::weak_ptr<const SceneFrame> weak = frame;
     auto input = samplingInput(at);
     input.scenes.front().profile = frame;
-    WallClockHistory<SimSceneStamp, [](const SimSceneStamp &scene) -> const RxTime & { return *scene.profile; }> history(1);
-    history.append(input.scenes.front());
+    WallClockHistory<WallClockElement<SimSceneStamp>> history(1);
+    history.append({at, input.scenes.front()});
     auto chart = frame; // 绘图与采样均借用同一原帧。
     frame.reset();
-    history.append({sceneFrame(at + std::chrono::seconds(1), {LinAlg::Vec3{9, 0, 0}}), input.scenes.front().settings});
+    const auto later = at + std::chrono::seconds(1);
+    history.append({later, {sceneFrame(later, {LinAlg::Vec3{9, 0, 0}}), input.scenes.front().settings}});
     require(!weak.expired() && input.scenes.front().profile->data() == data,
         "history replacement copied or released the sampling frame");
     const auto &field = *input.scenes.front().profile;
