@@ -50,14 +50,15 @@ public:
         if (!input.poses) return {};
         const auto &poses = *input.poses;
         const auto &scenes = input.scenes;
+        const auto sceneTime = [](const SimSceneStamp &scene) -> const RxTime & { return *scene.profile; };
         if (end <= begin || poses.empty() || scenes.empty() || poses.front().first > begin
-            || !scenes.front().profile || scenes.front().profile->at > begin) return {};
+            || !scenes.front().profile || sceneTime(scenes.front()) > begin) return {};
         for (std::size_t i = 0; i < poses.size(); ++i)
             if ((i && poses[i].first < poses[i - 1].first)
                 || !std::isfinite(poses[i].second.azimuth()) || !std::isfinite(poses[i].second.elevation())) return {};
         for (std::size_t i = 0; i < scenes.size(); ++i)
             if (!scenes[i].profile || !LidarForward::hasValidGrid(*scenes[i].profile) || scenes[i].settings.framesPerSec <= 0
-                || (i && scenes[i].profile->at < scenes[i - 1].profile->at)) return {};
+                || (i && sceneTime(scenes[i]) < sceneTime(scenes[i - 1]))) return {};
 
         const auto seed = scenes.back().settings.seed;
         if (!seeded_ || *seeded_ != seed) { rng_.seed(seed); seeded_ = seed; }
@@ -67,10 +68,10 @@ public:
         auto from = begin;
         while (from < end) {
             while (poseIndex + 1 < poses.size() && poses[poseIndex + 1].first <= from) ++poseIndex;
-            while (sceneIndex + 1 < scenes.size() && scenes[sceneIndex + 1].profile->at <= from) ++sceneIndex;
+            while (sceneIndex + 1 < scenes.size() && sceneTime(scenes[sceneIndex + 1]) <= from) ++sceneIndex;
             auto to = end;
             if (poseIndex + 1 < poses.size()) to = std::min(to, poses[poseIndex + 1].first);
-            if (sceneIndex + 1 < scenes.size()) to = std::min(to, scenes[sceneIndex + 1].profile->at);
+            if (sceneIndex + 1 < scenes.size()) to = std::min(to, sceneTime(scenes[sceneIndex + 1]));
             const auto &scene = scenes[sceneIndex];
             const auto previousFrames = std::llround(frameCount);
             frameCount += std::chrono::duration<double>(to - from).count() * scene.settings.framesPerSec;

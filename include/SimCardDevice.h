@@ -274,7 +274,7 @@ public Q_SLOTS:
             SimSamplingInput input{readAngles(g, begin, end), {}};
             // 场景按 [begin, end) 积分；保留覆盖 begin 的前值，不纳入恰好在 end 改变的配置。
             for (const auto &scene : scenes_.extract(begin, end)) {
-                if (scene.profile->at == end) break;
+                if (*scene.profile == end) break;
                 input.scenes.push_back(scene);
             }
             if (!input.poses || input.scenes.empty()) return std::nullopt;
@@ -394,7 +394,7 @@ private:
     unsigned seed_ = SimCardConfig::seedDefault;
     // 风廓线份额与对应参数作为同一个元素入环，不再按物理槽号关联两个数组。
     WallClockHistory<SimSceneStamp,
-        [](const SimSceneStamp &scene) { return scene.profile->at; }> scenes_{static_cast<std::size_t>(
+        [](const SimSceneStamp &scene) -> const RxTime & { return *scene.profile; }> scenes_{static_cast<std::size_t>(
             std::chrono::seconds(SimCardConfig::AccumSecMax) / SimCardConfig::fieldTick) + 2};
     QTimer tick_; // [主] 风场节拍（SimCardConfig::fieldTick）：出生即跑；声明在最末，最先亡
 };

@@ -90,7 +90,7 @@ namespace LidarForward
 
     // 运行时缩放有限且非零即可；递增、递减及负缩放统一由单调映射的反查处理。
     template<MonotonicMappingLike Range>
-    [[nodiscard]] bool hasValidGrid(const TimedArray1D<Range, std::optional<LinAlg::Vec3>> &frame) noexcept
+    [[nodiscard]] bool hasValidGrid(const TimedArray1D<Range> &frame) noexcept
     {
         return frame.scale != 0.0 && std::isfinite(frame.scale)
             && std::isfinite(frame.start()) && std::isfinite(frame.position(frame.size() - 1));
@@ -98,7 +98,7 @@ namespace LidarForward
 
     // 按高度读取风场：先换算到距离轴坐标，再由映射反查分数下标并插值相邻风矢量。
     template<MonotonicMappingLike Range>
-    [[nodiscard]] std::optional<LinAlg::Vec3> windAt(const TimedArray1D<Range, std::optional<LinAlg::Vec3>> &frame,
+    [[nodiscard]] std::optional<LinAlg::Vec3> windAt(const TimedArray1D<Range> &frame,
                                                    const double heightM) noexcept
     {
         if (!hasValidGrid(frame) || !std::isfinite(heightM)) return std::nullopt;

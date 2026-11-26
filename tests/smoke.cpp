@@ -79,7 +79,8 @@ int main(int argc, char **argv)
         card->captureScene();
         card->publishTruth();
         if (truth.size() != 2 || !truth[0] || !truth[1]
-            || truth[0]->at != truth[1]->at || truth[0]->data() != truth[1]->data()
+            || static_cast<const RxTime &>(*truth[0]) != static_cast<const RxTime &>(*truth[1])
+            || truth[0]->data() != truth[1]->data()
             || truth[0]->size() != static_cast<std::size_t>(card->rows())) return 10;
         QObject::disconnect(truthConnection);
         const QPointer<QObject> lifetime(backend);

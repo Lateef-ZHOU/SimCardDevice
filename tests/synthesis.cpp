@@ -79,7 +79,7 @@ static void fieldOwnershipAndSampling()
     std::weak_ptr<const SceneFrame> weak = frame;
     auto input = samplingInput(at);
     input.scenes.front().profile = frame;
-    WallClockHistory<SimSceneStamp, [](const SimSceneStamp &scene) { return scene.profile->at; }> history(1);
+    WallClockHistory<SimSceneStamp, [](const SimSceneStamp &scene) -> const RxTime & { return *scene.profile; }> history(1);
     history.append(input.scenes.front());
     auto chart = frame; // 绘图与采样均借用同一原帧。
     frame.reset();
@@ -124,7 +124,7 @@ static void generatedFields()
     const auto low = velocity(10,350);
     const auto uniform = source.field<SimCardRange>(at,now,7);
     require(uniform->size() == 450 && uniform->start() == 0 && uniform->step() == 60
-        && uniform->at == at && uniform->scale == 1.0, "truth frame changed its grid or time");
+        && *uniform == at && uniform->scale == 1.0, "truth frame changed its grid or time");
     for (const auto &v : *uniform) require(v && (*v-low).norm() < 1e-12,"uniform ENU conversion changed");
     source.setKind(1); source.setSpeedGain(5); source.setDirectionGain(30); source.setTop(3000);
     const auto shear = source.field<SimCardRange>(at,now,7);
