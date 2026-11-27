@@ -79,12 +79,18 @@ public:
     [[nodiscard]] const Frame &channels() const noexcept { return *frame_; }
     [[nodiscard]] bool settled() const override { return frame_.has_value(); }
 
-    // 族基按已校验的请求参数直接构造完整实例；每次构造（含重试）获得新的请求身份。
-    explicit SimCardCollector(const DAQSnapshot &parameters)
-        : DAQCollector(parameters) {}
+    // 同一原型可连续下单，每次 makeSelf（含重试）取得独立的请求号。
+    SimCardCollector(const DAQParamsKey &, int seconds, Runtime timing = {})
+        : DAQCollector(std::move(timing)), accumSec(seconds) {}
+    const int accumSec;
+    [[nodiscard]] std::shared_ptr<SimCardCollector> makeSelf() const
+    {
+        return std::make_shared<SimCardCollector>(static_cast<const DAQParamsKey &>(*this), accumSec, runtime);
+    }
+
     [[nodiscard]] std::vector<std::vector<unsigned char>> buildStart() const override
     {
-        const auto command = SimCardWire::encode(SimCardWire::Command{SimCardWire::Command::Accumulate, parameters.accumSec, requestId_});
+        const auto command = SimCardWire::encode(SimCardWire::Command{SimCardWire::Command::Accumulate, accumSec, requestId_});
         return {{command.cbegin(), command.cend()}};
     }
     [[nodiscard]] std::vector<std::vector<unsigned char>> buildStop() const override
@@ -93,7 +99,7 @@ public:
         return {{command.cbegin(), command.cend()}};
     }
     // 看门狗：累积时长之外再给两秒余量
-    [[nodiscard]] int timeoutMs() const override { return parameters.accumSec * 1000 + 2000; }
+    [[nodiscard]] int timeoutMs() const override { return accumSec * 1000 + 2000; }
 
 private:
     std::optional<Frame> frame_;

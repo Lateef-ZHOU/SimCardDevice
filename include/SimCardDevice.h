@@ -129,7 +129,7 @@ public:
                  {"accumDefault", SimCardConfig::AccumSecDefault}, {"saveDirDefault", QUrl::fromLocalFile(QDir::currentPath())}}; }
 
     // 型号判据：累积时间须在 仿真卡 的范围内，越界记录原因并返回空；不造 Collector、不发令。
-    [[nodiscard]] std::shared_ptr<DAQParameters> paramsFor(int accumSec) const override
+    [[nodiscard]] std::shared_ptr<DAQCollector> paramsFor(int accumSec) const override
     {
         if (accumSec < SimCardConfig::AccumSecMin || accumSec > SimCardConfig::AccumSecMax)
         {
@@ -299,16 +299,16 @@ private:
     {
         Q_EMIT this->channelsReady(std::make_shared<const SimCardCollector::Frame>(frame->channels()));
         const auto card = this->objectName().toStdString();
-        AcqSaver::saveWind(frame->frameTime(), card, frame->parameters, std::get<0>(frame->channels()));
+        AcqSaver::saveWind(frame->frameTime(), card, {frame->accumSec, frame->runtime}, std::get<0>(frame->channels()));
         beams_.push_back(frame);
-        if (!frame->parameters.runtime.sync || !beams_.full()) return;
+        if (!frame->runtime.sync || !beams_.full()) return;
         std::array<WindProfile::Input<SimCardRange>, WindProfile::kBeams> inputs;
         for (std::size_t beam = 0; beam < inputs.size(); ++beam)
-            inputs[beam] = {beams_[beam]->parameters.runtime.pose, std::get<0>(beams_[beam]->channels()).radialWind};
+            inputs[beam] = {beams_[beam]->runtime.pose, std::get<0>(beams_[beam]->channels()).radialWind};
         SimCardProfiles profiles{AcqSaver::ProfileChannel<SimCardRange>{std::get<0>(frame->channels()).name,
             WindProfile::Calc<SimCardRange>(inputs, frame->frameTime())}};
         Q_EMIT this->profilesReady(profiles);
-        AcqSaver::saveProfile(frame->frameTime(), card, frame->parameters, std::get<0>(profiles));
+        AcqSaver::saveProfile(frame->frameTime(), card, {frame->accumSec, frame->runtime}, std::get<0>(profiles));
     }
 
     boost::circular_buffer<std::shared_ptr<const SimCardCollector>> beams_{WindProfile::kBeams};
