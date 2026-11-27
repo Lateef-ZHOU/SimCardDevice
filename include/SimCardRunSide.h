@@ -80,7 +80,7 @@ public:
     [[nodiscard]] bool settled() const override { return frame_.has_value(); }
 
     // 族基按已校验的请求参数直接构造完整实例；每次构造（含重试）获得新的请求身份。
-    explicit SimCardCollector(const DAQParameters &parameters)
+    explicit SimCardCollector(const DAQSnapshot &parameters)
         : DAQCollector(parameters) {}
     [[nodiscard]] std::vector<std::vector<unsigned char>> buildStart() const override
     {

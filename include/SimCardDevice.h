@@ -129,15 +129,14 @@ public:
                  {"accumDefault", SimCardConfig::AccumSecDefault}, {"saveDirDefault", QUrl::fromLocalFile(QDir::currentPath())}}; }
 
     // 型号判据：累积时间须在 仿真卡 的范围内，越界记录原因并返回空；不造 Collector、不发令。
-    [[nodiscard]] std::optional<DAQParameters> paramsFor(int accumSec, std::optional<WorldModel> pose,
-        std::optional<std::filesystem::path> saveRoot, std::string sessionDir, bool sync) const override
+    [[nodiscard]] std::shared_ptr<DAQParameters> paramsFor(int accumSec) const override
     {
         if (accumSec < SimCardConfig::AccumSecMin || accumSec > SimCardConfig::AccumSecMax)
         {
             Q_EMIT this->logMessage(std::format("累积时间 {} 秒超出本型号范围（{}~{} 秒），未启动", accumSec, SimCardConfig::AccumSecMin, SimCardConfig::AccumSecMax));
-            return std::nullopt;
+            return {};
         }
-        return DAQParameters(*this, accumSec, std::move(pose), std::move(saveRoot), std::move(sessionDir), sync);
+        return this->parametersForModel(accumSec);
     }
     // 仿真卡的停机命令只撤指定请求号的请求；没有 run 时无可停。
     std::vector<std::vector<unsigned char>> stopCommands() const override { return {}; }
@@ -302,10 +301,10 @@ private:
         const auto card = this->objectName().toStdString();
         AcqSaver::saveWind(frame->frameTime(), card, frame->parameters, std::get<0>(frame->channels()));
         beams_.push_back(frame);
-        if (!frame->parameters.sync || !beams_.full()) return;
+        if (!frame->parameters.runtime.sync || !beams_.full()) return;
         std::array<WindProfile::Input<SimCardRange>, WindProfile::kBeams> inputs;
         for (std::size_t beam = 0; beam < inputs.size(); ++beam)
-            inputs[beam] = {beams_[beam]->parameters.pose, std::get<0>(beams_[beam]->channels()).radialWind};
+            inputs[beam] = {beams_[beam]->parameters.runtime.pose, std::get<0>(beams_[beam]->channels()).radialWind};
         SimCardProfiles profiles{AcqSaver::ProfileChannel<SimCardRange>{std::get<0>(frame->channels()).name,
             WindProfile::Calc<SimCardRange>(inputs, frame->frameTime())}};
         Q_EMIT this->profilesReady(profiles);
