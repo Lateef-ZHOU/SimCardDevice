@@ -1,6 +1,23 @@
 add_executable(sim_card_probe probe.cpp)
 set_target_properties(sim_card_probe PROPERTIES AUTOMOC ON)
 target_link_libraries(sim_card_probe PRIVATE Lidar::SimCard)
+# 较早的 HandleCore 固定提交尚未导出分类头目标。
+if(TARGET Lidar::ObjectPolicy)
+    target_link_libraries(sim_card_probe PRIVATE Lidar::ObjectPolicy)
+else()
+    if(FETCHCONTENT_SOURCE_DIR_LIDAR_ALGORITHM)
+        set(policy_include "${FETCHCONTENT_SOURCE_DIR_LIDAR_ALGORITHM}/include")
+    elseif(NOT TARGET Lidar::Algorithm)
+        FetchContent_Declare(lidar_object_policy
+            URL https://raw.githubusercontent.com/Lateef-ZHOU/Algorithm/49408fc195df20066fb84e251ef1f5b6ae22944d/include/ObjectPolicy.h
+            URL_HASH SHA256=3654afc7d03beaf3805ecb384245134d928dcee2a62617dc011f9191f30e1c95
+            DOWNLOAD_NO_EXTRACT TRUE)
+        FetchContent_MakeAvailable(lidar_object_policy)
+        set(policy_include "${lidar_object_policy_SOURCE_DIR}")
+    endif()
+    target_include_directories(sim_card_probe PRIVATE
+        "$<IF:$<TARGET_EXISTS:Lidar::Algorithm>,$<TARGET_PROPERTY:Lidar::Algorithm,INTERFACE_INCLUDE_DIRECTORIES>,${policy_include}>")
+endif()
 target_compile_definitions(sim_card_probe PRIVATE QT_NO_KEYWORDS)
 if(MSVC)
     target_compile_options(sim_card_probe PRIVATE /W4 /WX /utf-8)

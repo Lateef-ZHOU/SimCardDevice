@@ -2,6 +2,7 @@
 #include <string>
 #include "../CallbackHandle.h"
 #include <SimCardHandle.h>
+#include "ObjectPolicy.h"
 #include <QCoreApplication>
 #include <QElapsedTimer>
 #include <QSemaphore>
@@ -43,8 +44,7 @@ struct Input
     QSemaphore *entered = nullptr;
     QSemaphore *release = nullptr;
     Input() = default;
-    Input(const Input &) = delete;
-    Input &operator=(const Input &) = delete;
+    DISABLE_COPY(Input)
     Input(Input &&) = default;
     Input &operator=(Input &&) = default;
 };
@@ -55,7 +55,7 @@ public:
     using Input = ::Input;
     static inline std::atomic<int> created{0}, destroyed{0};
     Generator() { ++created; }
-    Generator(const Generator &) = delete;
+    DISABLE_COPY_MOVE(Generator)
     ~Generator() { require(QThread::currentThread() == thread_, "generator destroyed on wrong thread"); ++destroyed; }
     QByteArray synthesize(quint64 id, RxTime begin, RxTime end, const Input &input)
     {
@@ -78,6 +78,9 @@ struct NoSynthesis { using Input = int; };
 struct WrongReturn { using Input = int; int synthesize(quint64, RxTime, RxTime, const int &); };
 struct NoDefault { using Input = int; NoDefault(int); QByteArray synthesize(quint64, RxTime, RxTime, const int &); };
 struct NoMoveInput { using Input = Generator; QByteArray synthesize(quint64, RxTime, RxTime, const Input &); };
+static_assert(!std::is_copy_constructible_v<Input> && !std::is_copy_assignable_v<Input>);
+static_assert(std::is_move_constructible_v<Input> && std::is_move_assignable_v<Input>);
+static_assert(StationaryObject<Generator>);
 static_assert(SimCardGenerator<Generator>);
 static_assert(!SimCardGenerator<NoInput> && !SimCardGenerator<NoSynthesis> && !SimCardGenerator<WrongReturn> &&
               !SimCardGenerator<NoDefault> && !SimCardGenerator<NoMoveInput>);
