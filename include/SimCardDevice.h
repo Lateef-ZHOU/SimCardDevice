@@ -138,8 +138,6 @@ public:
         }
         return this->parametersForModel(accumSec);
     }
-    // 仿真卡的停机命令只撤指定请求号的请求；没有 run 时无可停。
-    std::vector<std::vector<unsigned char>> stopCommands() const override { return {}; }
     Q_INVOKABLE [[nodiscard]] QVariantMap chartParameters() const
     {
         const QVariantMap truthConfiguration{
