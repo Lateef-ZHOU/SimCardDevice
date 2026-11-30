@@ -49,7 +49,7 @@ struct Input
     Input &operator=(Input &&) = default;
 };
 // No Q_DECLARE_METATYPE: a move-only application value must cross the queue unchanged.
-class Generator
+class Generator final
 {
 public:
     using Input = ::Input;
