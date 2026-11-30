@@ -83,10 +83,9 @@ public:
     SimCardCollector(const DAQParamsKey &, int seconds, Runtime timing = {})
         : DAQCollector(std::move(timing)), accumSec(seconds) {}
     const int accumSec;
-    template<class Storage = SimCardCollector>
-    [[nodiscard]] std::shared_ptr<Storage> makeSelf() const
+    [[nodiscard]] std::shared_ptr<SimCardCollector> makeSelf() const
     {
-        return std::make_shared<Storage>(static_cast<const DAQParamsKey &>(*this), accumSec, runtime);
+        return std::make_shared<SimCardCollector>(static_cast<const DAQParamsKey &>(*this), accumSec, runtime);
     }
 
     [[nodiscard]] std::vector<std::vector<unsigned char>> buildStart() const override
