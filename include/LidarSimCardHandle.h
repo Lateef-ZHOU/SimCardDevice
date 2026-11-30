@@ -1,4 +1,5 @@
 #pragma once
+#include <type_traits>
 #include <string>
 #include <SimCardHandle.h>
 #include "SimSpectrumGenerator.h"
@@ -9,8 +10,12 @@ class LidarSimCardHandle : public SimCardHandle<SimSpectrumGenerator>
     Q_OBJECT
 public:
     using SimCardHandle::SimCardHandle;
-    ~LidarSimCardHandle() override = default;
 Q_SIGNALS:
     void connectionChanged(HandleCore::ResourcePhase connected) override;
     void logMessage(const std::string &text) const final;
+
+protected:
+    ~LidarSimCardHandle() override = default;
 };
+
+static_assert(!std::is_destructible_v<LidarSimCardHandle>);
