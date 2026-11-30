@@ -1,4 +1,5 @@
 #pragma once
+#include "ObjectPolicy.h"
 #include <QDir>
 #include <filesystem>
 #include <string>
@@ -313,7 +314,8 @@ private:
 
     void PreDestruction() noexcept final
     {
-        static_assert(FinalDevice<SimCardDevice, decltype(&SimCardDevice::PreDestruction)>);
+        static_assert(FinalLifecycleLayer<SimCardDevice, decltype(&SimCardDevice::PreDestruction),
+                                          HandleBase, DeviceBase>);
         tick_.stop(); // 主线程定时器；预析构不泵事件，不会在等待期间调用历史查询。
         DAQDevice::PreDestruction();
     }
