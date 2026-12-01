@@ -38,7 +38,7 @@ QtObject {
             contentItem: SimCardWindBarb {
                 id: barb
                 readonly property var spec: root.chartParameters.plotConfiguration
-                configuration: ({ heightBins: spec.rows, maxHeight: spec.rows * spec.gateSpacing,
+                configuration: ({ heightBins: spec.rows, minHeight: spec.rangeStart, maxHeight: spec.rangeStop,
                     capacity: spec.barbCapacity, columnSeconds: spec.barbColumn })
                 Connections {
                     target: root.device

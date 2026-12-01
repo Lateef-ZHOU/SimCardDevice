@@ -141,13 +141,14 @@ public:
     }
     Q_INVOKABLE [[nodiscard]] QVariantMap chartParameters() const
     {
-        const QVariantMap truthConfiguration{
-            {"heightBins", rows()}, {"maxHeight", rows() * gateSpacing()},
-            {"capacity", SimCardConfig::truthHistoryCapacity},
-            {"columnSeconds", std::chrono::duration<double>(SimCardConfig::fieldTick).count()}};
         const auto plotConfiguration = DAQChartSpecification::make<SimCardRange, SimCardFrequency>(
             -static_cast<int>(SimCardConfig::geometry.wsAbsMax()),
             static_cast<int>(SimCardConfig::geometry.wsAbsMax()), SimCardConfig::maxCounts);
+        const QVariantMap truthConfiguration{
+            {"heightBins", rows()}, {"minHeight", plotConfiguration.value("rangeStart")},
+            {"maxHeight", plotConfiguration.value("rangeStop")},
+            {"capacity", SimCardConfig::truthHistoryCapacity},
+            {"columnSeconds", std::chrono::duration<double>(SimCardConfig::fieldTick).count()}};
         return {{"truthConfiguration", truthConfiguration},
                  {"plotConfiguration", plotConfiguration}};
     }
