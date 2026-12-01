@@ -62,7 +62,7 @@ inline constexpr double SimCardMetersPerMHz = SimCardConfig::wavelengthM / 2.0 *
 using SimCardFrequency = LinearMapping<0.0, SimCardConfig::binMHz, SimCardConfig::geometry.col>;
 using SimCardWind = LinearMapping<(0.0 - SimCardConfig::geometry.col / 2.0) * SimCardMetersPerMHz,
     SimCardConfig::binMHz * SimCardMetersPerMHz, SimCardConfig::geometry.col>;
-using SimCardFrame = Grid2D<SimCardRange, SimCardFrequency, SimCardWind>;
+using SimCardFrame = PowerSpectrum<SimCardRange, SimCardFrequency, SimCardWind>;
 
 using SimCardChannel = AcqSaver::WindChannel<SimCardRange, SimCardFrequency, SimCardWind>;
 
