@@ -177,7 +177,7 @@ public:
         const double km = top_ / 1000.0;
         const auto high = velocity(s + speedGain_ * km, d + directionGain_ * km, vertical_);
         for (std::size_t i = 0; i < result->size(); ++i) {
-            const double fraction = std::clamp(Range::at(i) / top_, 0.0, 1.0);
+            const double fraction = std::clamp(result->axis.at(i) / top_, 0.0, 1.0);
             (*result)[i] = low * (1.0 - fraction) + high * fraction;
         }
         return result;
