@@ -143,7 +143,7 @@ public:
     {
         const QVariantMap truthConfiguration{
             {"heightBins", rows()}, {"maxHeight", rows() * gateSpacing()},
-            {"windowSeconds", SimCardConfig::truthWindowSec},
+            {"capacity", SimCardConfig::truthHistoryCapacity},
             {"columnSeconds", std::chrono::duration<double>(SimCardConfig::fieldTick).count()}};
         const auto plotConfiguration = DAQChartSpecification::make<SimCardRange, SimCardFrequency>(
             -static_cast<int>(SimCardConfig::geometry.wsAbsMax()),

@@ -39,7 +39,7 @@ inline constexpr double rangeStartM = 0.0;   // 第 0 门斜距（m）；第 k �
 inline constexpr double gateSpacingM = 60.0; // 门距（m）
 inline constexpr int framesPerSec = 10;      // 累积帧率：累积帧数 N = 秒数 × 它；计数 = N × 单帧谱（逐帧求和），相对噪声 1/√N
 inline constexpr std::chrono::milliseconds fieldTick{1000}; // 风场节拍：官邸每拍出一张风场——场景换一张快照、真值图追一列
-inline constexpr double truthWindowSec = 3600.0; // 真值图设计窗 1 h；环保存只读帧份额，与风场源共享层数组。
+inline constexpr int truthHistoryCapacity = 3961; // 环保存只读帧份额，与风场源共享层数组。
 inline constexpr double cnrAt1kmDefault = 10.0;      // dB
 inline constexpr double extinctionDefault = 2.0;     // dB/km，双程
 inline constexpr double overlapRangeDefault = 500.0; // m
