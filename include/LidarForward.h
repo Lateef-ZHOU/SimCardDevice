@@ -102,7 +102,7 @@ namespace LidarForward
                                                    const double heightM) noexcept
     {
         if (!hasValidGrid(frame) || !std::isfinite(heightM)) return std::nullopt;
-        const double index = Range::indexAt(heightM / frame.scale);
+        const double index = frame.axis.indexAt(heightM / frame.scale);
         if (!std::isfinite(index)) return std::nullopt;
         if (index <= 0.0 || frame.size() == 1) return frame.front();
         if (index >= static_cast<double>(frame.size() - 1)) return frame.back();
