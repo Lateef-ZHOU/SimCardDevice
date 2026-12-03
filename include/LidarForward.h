@@ -79,7 +79,7 @@ namespace LidarForward
     };
 
     // 光束单位矢量（ENU）。
-    [[nodiscard]] inline LinAlg::Vec3 beamVector(const WorldModel &beam)
+    [[nodiscard]] inline LinAlg::ColumnVector<3> beamVector(const WorldModel &beam)
     {
         constexpr double D2R = std::numbers::pi / 180.0;
         const double h = beam.azimuth() * D2R;
@@ -98,7 +98,7 @@ namespace LidarForward
 
     // 按高度读取风场：先换算到距离轴坐标，再由映射反查分数下标并插值相邻风矢量。
     template<MonotonicMappingLike Range>
-    [[nodiscard]] std::optional<LinAlg::Vec3> windAt(const TimedArray1D<Range> &frame,
+    [[nodiscard]] std::optional<LinAlg::ColumnVector<3>> windAt(const TimedArray1D<Range> &frame,
                                                    const double heightM) noexcept
     {
         if (!hasValidGrid(frame) || !std::isfinite(heightM)) return std::nullopt;
@@ -117,10 +117,10 @@ namespace LidarForward
     [[nodiscard]] inline double radialWind(const auto &field, const WorldModel &beam, const double gateStartM,
                                            const double gateSpacingM, const int gate)
     {
-        const LinAlg::Vec3 d = beamVector(beam);
+        const LinAlg::ColumnVector<3> d = beamVector(beam);
         const double range = gateStartM + gate * gateSpacingM;
-        const auto wind = windAt(field, range * d.z());
-        return wind ? LinAlg::Vec3::dot(*wind, d) : std::numeric_limits<double>::quiet_NaN();
+        const auto wind = windAt(field, range * d(2, 0));
+        return wind ? LinAlg::dot(*wind, d) : std::numeric_limits<double>::quiet_NaN();
     }
 
     // 该斜距处的 CNR（dB）。

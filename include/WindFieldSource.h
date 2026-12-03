@@ -166,7 +166,7 @@ public:
         auto result = std::make_shared<WindProfileFrame<Range>>(at, 1.0);
         const auto velocity = [](double speed, double direction, double vertical) {
             const double rad = direction * std::numbers::pi / 180.0;
-            return LinAlg::Vec3{-speed * std::sin(rad), -speed * std::cos(rad), vertical};
+            return LinAlg::ColumnVector<3>{-speed * std::sin(rad), -speed * std::cos(rad), vertical};
         };
         const auto low = velocity(s, d, vertical_);
         if (kind_ != 1) {

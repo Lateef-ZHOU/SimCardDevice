@@ -11,7 +11,7 @@ static void require(bool ok, const char *why) { if (!ok) qFatal("%s", why); }
 
 using SceneFrame = WindProfileFrame<SimCardRange>;
 static std::shared_ptr<const SceneFrame> sceneFrame(RxTime at,
-    std::initializer_list<std::optional<LinAlg::Vec3>> values, double elevationDeg = 90)
+    std::initializer_list<std::optional<LinAlg::ColumnVector<3>>> values, double elevationDeg = 90)
 {
     auto result = std::make_shared<SceneFrame>(at, std::sin(elevationDeg * std::numbers::pi / 180.0));
     if (values.size()) {
@@ -24,7 +24,7 @@ static std::shared_ptr<const SceneFrame> sceneFrame(RxTime at,
 inline SimSamplingInput samplingInput(RxTime begin)
 {
     LidarForward::Detector detector{2, 16, 0, 60, 1, -8, 10, 0.2, 500, 2, 1, 0, 65535};
-    auto profile = sceneFrame(begin, {LinAlg::Vec3{5, 0, 0}, LinAlg::Vec3{5, 0, 0}});
+    auto profile = sceneFrame(begin, {LinAlg::ColumnVector<3>{5, 0, 0}, LinAlg::ColumnVector<3>{5, 0, 0}});
     return {std::make_shared<const WorldPoseHistory>(WorldPoseHistory{{begin, WorldModel(0, 0)}}), {{profile, {detector, 0, 10, 7}}}};
 }
 
@@ -49,7 +49,7 @@ inline void synthesisHistory()
     require(!dense.synthesize(1, begin, end, frequent).isEmpty(), "high-frequency angles rounded every subinterval to zero");
     require(missing.synthesize(1, begin, end, {}).isEmpty(), "missing history produced a spectrum");
     auto varying = stationary;
-    auto changedProfile = sceneFrame(begin + std::chrono::milliseconds(500), {LinAlg::Vec3{0, 5, 0}, LinAlg::Vec3{0, 5, 0}});
+    auto changedProfile = sceneFrame(begin + std::chrono::milliseconds(500), {LinAlg::ColumnVector<3>{0, 5, 0}, LinAlg::ColumnVector<3>{0, 5, 0}});
     varying.scenes.push_back({changedProfile, stationary.scenes.front().settings});
     SimSpectrumGenerator fieldChange;
     require(fieldChange.synthesize(1, begin, end, varying) != base, "synthesis ignored wind history");
@@ -74,7 +74,7 @@ static void fieldOwnershipAndSampling()
 {
     static_assert(std::same_as<decltype(SimSceneStamp::profile), std::shared_ptr<const SceneFrame>>);
     const auto at = RxTime{};
-    auto frame = sceneFrame(at, {LinAlg::Vec3{2, 0, 0}, LinAlg::Vec3{6, 0, 0}});
+    auto frame = sceneFrame(at, {LinAlg::ColumnVector<3>{2, 0, 0}, LinAlg::ColumnVector<3>{6, 0, 0}});
     const auto *data = frame->data();
     std::weak_ptr<const SceneFrame> weak = frame;
     auto input = samplingInput(at);
@@ -84,11 +84,11 @@ static void fieldOwnershipAndSampling()
     auto chart = frame; // 绘图与采样均借用同一原帧。
     frame.reset();
     const auto later = at + std::chrono::seconds(1);
-    history.append({later, {sceneFrame(later, {LinAlg::Vec3{9, 0, 0}}), input.scenes.front().settings}});
+    history.append({later, {sceneFrame(later, {LinAlg::ColumnVector<3>{9, 0, 0}}), input.scenes.front().settings}});
     require(!weak.expired() && input.scenes.front().profile->data() == data,
         "history replacement copied or released the sampling frame");
     const auto &field = *input.scenes.front().profile;
-    require(LidarForward::hasValidGrid(field) && LidarForward::windAt(field, 30)->x() == 4,
+    require(LidarForward::hasValidGrid(field) && LidarForward::windAt(field, 30)->operator()(0, 0) == 4,
         "direct field interpolation changed");
     auto detector = input.scenes.front().settings.detector;
     detector.accumFrames = 10;
@@ -102,7 +102,7 @@ static void fieldOwnershipAndSampling()
     require(weak.expired(), "original field remained alive after its last owner released it");
 
     auto invalid = samplingInput(at);
-    invalid.scenes.front().profile = sceneFrame(at, {LinAlg::Vec3{1, 0, 0}}, 0);
+    invalid.scenes.front().profile = sceneFrame(at, {LinAlg::ColumnVector<3>{1, 0, 0}}, 0);
     SimSpectrumGenerator generator;
     require(generator.synthesize(1, at, at + std::chrono::seconds(1), invalid).isEmpty(),
         "invalid field grid produced a spectrum");
@@ -120,13 +120,13 @@ static void generatedFields()
     const auto now = WindFieldSource::Clock::now();
     const auto velocity = [](double speed, double direction) {
         const double angle = direction * std::numbers::pi / 180.;
-        return LinAlg::Vec3{-speed * std::sin(angle), -speed * std::cos(angle), 2};
+        return LinAlg::ColumnVector<3>{-speed * std::sin(angle), -speed * std::cos(angle), 2};
     };
     const auto low = velocity(10,350);
     const auto uniform = source.field<SimCardRange>(at,now,7);
     require(uniform->size() == 450 && uniform->start() == 0 && uniform->step() == 60
         && *uniform == at && uniform->scale == 1.0, "truth frame changed its grid or time");
-    for (const auto &v : *uniform) require(v && (*v-low).norm() < 1e-12,"uniform ENU conversion changed");
+    for (const auto &v : *uniform) require(v && LinAlg::norm(*v - low) < 1e-12,"uniform ENU conversion changed");
     source.setKind(1); source.setSpeedGain(5); source.setDirectionGain(30); source.setTop(3000);
     const auto shear = source.field<SimCardRange>(at,now,7);
     const auto high = velocity(25,440);
@@ -134,7 +134,7 @@ static void generatedFields()
     for (std::size_t i=0; i<shear->size(); ++i) {
         const double f = std::clamp(60.0 * i / 3000.0,0.0,1.0);
         (*expected)[i] = low*(1-f)+high*f;
-        require((*shear)[i] && (*(*shear)[i]-*(*expected)[i]).norm()<1e-12,
+        require((*shear)[i] && LinAlg::norm(*(*shear)[i] - *(*expected)[i])<1e-12,
             "shear no longer interpolates ENU components across north/top boundary");
     }
     auto input = samplingInput(at);
@@ -155,8 +155,8 @@ static void generatedFields()
         const auto repeated = source.field<SimCardRange>(at,time,17);
         const auto later = source.field<SimCardRange>(at,time+std::chrono::seconds(10),17);
         for(std::size_t i=0;i<first->size();++i)
-            require((*(*first)[i]-*(*repeated)[i]).norm2()==0,"temporal generation retained hidden random state");
-        require((*first->front()-*later->front()).norm()>1e-6,"temporal generation stopped changing");
+            require(LinAlg::norm2(*(*first)[i] - *(*repeated)[i])==0,"temporal generation retained hidden random state");
+        require(LinAlg::norm(*first->front() - *later->front())>1e-6,"temporal generation stopped changing");
     }
     qInfo("PASS: static truth grid, uniform/shear ENU generation, invalid top and all temporal modes");
 }
