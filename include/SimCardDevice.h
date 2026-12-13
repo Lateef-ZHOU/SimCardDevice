@@ -300,6 +300,8 @@ private:
         Q_EMIT this->channelsReady(std::make_shared<const SimCardCollector::Frame>(frame->channels()));
         const auto card = this->objectName().toStdString();
         AcqSaver::saveWind(frame->frameTime(), card, {frame->accumSec, frame->runtime}, std::get<0>(frame->channels()));
+        if (!beams_.empty() && beams_.back()->runtime.sessionDir != frame->runtime.sessionDir)
+            beams_.clear();
         beams_.push_back(frame);
         if (!frame->runtime.sync || !beams_.full()) return;
         std::array<WindProfile::Input<SimCardRange>, WindProfile::kBeams> inputs;
